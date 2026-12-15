@@ -20,3 +20,6 @@ analog activities. No timed failure or forced camera rotation.
 
 - Black hole anatomy and gravitational lensing: https://science.nasa.gov/universe/black-holes/anatomy/ and https://science.nasa.gov/svs/black-hole-with-accretion-disk-visualization/. The game shader is a schematic, not ray-traced lensing or a safe-distance simulation.
 - Planetary comparison: NASA NSSDCA https://nssdc.gsfc.nasa.gov/planetary/factsheet/ and https://nssdc.gsfc.nasa.gov/planetary/factsheet/planet_table_ratio.html. Equatorial diameters, approximate gravity relative to Earth (giant planet reference levels, not solid surfaces), and mean orbital distances. Moon distance is from Earth. The models use a common linear diameter scale; distances between them are not scaled.
+
+- Solar fusion and activity: NASA Science https://science.nasa.gov/sun/facts/. The corona and protective mode are illustrative; a ring is a UI symbol rather than a physical radiation shield.
+- Gravity lab: constant approximate near-surface gravity 9.81, 1.62 and 3.71 m/s^2; idealized fall from rest, height 2 m, no drag. NASA planetary fact sheets as above.

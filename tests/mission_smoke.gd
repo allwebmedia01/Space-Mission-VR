@@ -22,7 +22,7 @@ func run_test() -> void:
 			quit(1)
 			return
 	print("PASS 16 prerecorded Thai narration clips")
-	if guide.phase != "start" or bridge.planet.visible or guide.enabled != [2]:
+	if guide.phase != "start" or bridge.planet.visible or guide.enabled != [0,1,2,3]:
 		push_error("Start screen invalid")
 		quit(1)
 		return

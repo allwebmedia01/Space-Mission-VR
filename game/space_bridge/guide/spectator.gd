@@ -49,7 +49,7 @@ func toggle() -> void:
 		start()
 func snapshot() -> Dictionary:
 	var phase: String = guide.phase
-	var label: String = {"start":"พร้อมเริ่ม","boot":"เปิดระบบยาน","active":"ภารกิจสำรวจ","success":"ภารกิจสำเร็จ","warp":"เดินทาง","bonus":"ภารกิจพิเศษ","bonus_done":"ภารกิจพิเศษ","compare":"ห้องเรียนระบบสุริยะ","gallery":"คลังภาพ","end":"สรุปผล"}.get(phase,"สำรวจ")
+	var label: String = {"start":"พร้อมเริ่ม","free":"สำรวจอิสระ","gravity":"ห้องทดลองแรงโน้มถ่วง","solar":"ภารกิจดวงอาทิตย์","boot":"เปิดระบบยาน","active":"ภารกิจสำรวจ","success":"ภารกิจสำเร็จ","warp":"เดินทาง","bonus":"ภารกิจพิเศษ","bonus_done":"ภารกิจพิเศษ","compare":"ห้องเรียนระบบสุริยะ","gallery":"คลังภาพ","end":"สรุปผล"}.get(phase,"สำรวจ")
 	return {"phase":phase,"phase_label":"หยุดชั่วคราว" if guide.operator_open else label,"title":guide.mission.heading.text,"prompt":guide.prompt,"notice":guide.notice,"score":guide.mission.score,"destination":guide.mission.destination,"visited":guide.mission.visited.duplicate()}
 func response(path: String,method: String) -> PackedByteArray:
 	var body := ""

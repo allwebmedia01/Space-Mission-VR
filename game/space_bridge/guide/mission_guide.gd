@@ -33,6 +33,7 @@ var finale: Node3D
 var immersion: Node3D
 var gallery: Node3D
 var flight_ui: Node3D
+var extra_modes: Node3D
 var spectator: Node
 var operator_open := false
 var saved_choices: Array[String] = []
@@ -83,6 +84,9 @@ func _ready() -> void:
 	flight_ui = Node3D.new()
 	flight_ui.set_script(preload("res://game/space_bridge/guide/flight_ui.gd"))
 	add_child(flight_ui)
+	extra_modes = Node3D.new()
+	extra_modes.set_script(preload("res://game/space_bridge/guide/extra_modes.gd"))
+	add_child(extra_modes)
 	# Keep label fonts explicit so Thai works without Android system fonts.
 	for n in [arrow,arrow2,result_label]:
 		n.font = FONT
@@ -106,12 +110,13 @@ func set_choices(a: String = "", b: String = "", c: String = "", d: String = "�
 		mission.button_labels[i].visible = on
 		mission.button_backplates[i].visible = on
 		mission.button_labels[i].text = choices[i]
-		if on and i != 3:
+		if on and (i != 3 or phase == "start" or operator_open):
 			enabled.append(i)
 	render_hud()
 
 func reset() -> void:
 	phase = "start"
+	extra_modes.reset()
 	operator_open = false
 	voice.stream_paused = false
 	immersion.music.stream_paused = false
@@ -125,14 +130,14 @@ func reset() -> void:
 	elapsed = 0.0
 	mistakes = 0
 	notice = ""
-	prompt = "กดไกนิ้วชี้ หรือปุ่มเริ่มภารกิจ"
+	prompt = "เลือกโหมด หรือกดไกนิ้วชี้เพื่อเริ่มภารกิจ"
 	bridge.planet.hide()
 	mission.ring.hide()
 	for i in range(shutters.size()):
 		shutters[i].position.x = -1.55 if i == 0 else 1.55
 		shutters[i].show()
 	set_lighting(0.16)
-	set_choices("","","เริ่มภารกิจ","")
+	set_choices("สำรวจอิสระ","แรงโน้มถ่วง","เริ่มภารกิจ","ดวงอาทิตย์")
 	speak("welcome")
 
 func set_lighting(factor: float) -> void:
@@ -156,7 +161,9 @@ func render_hud() -> void:
 		mission.heading.text = "ห้องเรียนระบบสุริยะ"
 	elif phase == "end":
 		mission.heading.text = "สรุปการสำรวจ"
-	mission.nav.text = "คะแนน %03d / 600" % mission.score
+	if phase in ["free","gravity","solar"]:
+		mission.heading.text = {"free":"สำรวจระบบสุริยะ","gravity":"ห้องทดลองแรงโน้มถ่วง","solar":"ภารกิจดวงอาทิตย์"}[phase]
+	mission.nav.text = "โหมดเรียนรู้ / ไม่มีคะแนน" if phase in ["free","gravity","solar"] else "คะแนน %03d / 600" % mission.score
 	mission.info.text = prompt
 	mission.timer_label.text = notice if notice != "" else ("เล็งปุ่มแล้วกดไกนิ้วชี้" if enabled.size()>1 else "กดไกนิ้วชี้เพื่อทำต่อ")
 	if phase == "active":
@@ -177,6 +184,8 @@ func render_hud() -> void:
 		bridge.status.text = "เส้นผ่านศูนย์กลางเทียบโลก"
 	elif phase == "end":
 		bridge.status.text = "สำรวจครบทั้ง 6 จุดหมาย"
+	if phase in ["free","gravity","solar"]:
+		bridge.status.text = "เรียนรู้ด้วยตนเอง"
 	result_back.visible = phase == "end"
 	result_label.text = ("นักสำรวจดาวทอง" if mistakes == 0 else ("นักสำรวจดาวเงิน" if mistakes <= 3 else "นักสำรวจผู้มุ่งมั่น")) + "\n600 / 600 คะแนน" if phase == "end" else ""
 
@@ -238,6 +247,14 @@ func complete_mission() -> void:
 func accept(index: int) -> void:
 	if operator_open:
 		operator_action(index)
+		return
+	if phase == "start" and index in [0,1,3]:
+		extra_modes.open_mode("free" if index==0 else ("gravity" if index==1 else "solar"))
+		return
+	if phase in ["free","gravity","solar"]:
+		if enabled.has(index) or index==3:
+			mission.idle = 0.0
+			extra_modes.accept(index)
 		return
 	if index == 3 and choices[3] != "":
 		mission.reset_session()
@@ -406,6 +423,9 @@ func accept(index: int) -> void:
 				complete_mission()
 
 func default_action() -> void:
+	if phase == "start" and not operator_open:
+		accept(2)
+		return
 	if enabled.size() == 1:
 		accept(enabled[0])
 	else:
@@ -422,6 +442,7 @@ func tick(delta: float) -> void:
 	destination_worlds.tick(delta)
 	finale.tick(delta)
 	gallery.tick()
+	extra_modes.tick(delta)
 	immersion.tick(delta)
 	update_hazards(delta)
 	if phase == "boot":
@@ -441,8 +462,8 @@ func tick(delta: float) -> void:
 	for i in range(4):
 		mission.buttons[i].material_override = mission.selected_mat if enabled.has(i) else mission.hud_mat
 		mission.button_labels[i].modulate = Color("#b5f5ff") if enabled.has(i) else Color.WHITE
-	arrow.visible = enabled.size()>0
-	arrow2.visible = enabled.size()>1
+	arrow.visible = enabled.size()>0 and phase != "start"
+	arrow2.visible = enabled.size()>1 and phase != "start"
 	if arrow.visible:
 		arrow.position = mission.buttons[enabled[0]].position+Vector3(0,0.30+sin(pulse*2.5)*0.025,0.03)
 	if arrow2.visible:

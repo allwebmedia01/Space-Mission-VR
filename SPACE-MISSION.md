@@ -1,4 +1,4 @@
-# Space Mission VR — guided prototype 0.16
+# Space Mission VR — guided prototype 0.17
 Standalone Meta Quest 3 / 3S orbital science game using Godot XR Template.
 ## Start and play
 - Put on the headset facing the cockpit. Press the glowing start button, or press a controller trigger.
@@ -31,3 +31,6 @@ Refined cockpit materials and structural panels, instanced hardware, original sy
 
 ## Flight UI and spectator scoreboard (0.16)
 Six-segment mission progress, focus highlight, larger wrapped Thai labels and a cleaner console. To enable the optional LAN scoreboard, open the operator menu and select the fourth TV button (or F3 on desktop). Open the displayed http://IP:8080 URL in a browser on a TV connected to the same trusted Wi-Fi. It displays live mission, score, and progress, not headset video. GET only, no personal data, no remote commands, off by default. Toggle off when not needed. Android Quest INTERNET permission is required for LAN access; gameplay remains offline. Windows LAN and localhost HTTP tests passed; Quest networking and TV browser compatibility require device testing.
+
+## Expanded modes (0.17)
+Start menu: free exploration, gravity lab, story, solar lesson. Trigger without pointing starts story; choose the other modes with the controller ray. Free exploration covers Sun, eight planets and Moon. Gravity lab compares a 2 m idealized fall on Earth, Moon and Mars. Solar lesson illustrates fusion and a simulated response to solar storm conditions. New modes do not change the 600-point story score. Three new Thai clips. See MASTER-PLAN.md for pending scope.
