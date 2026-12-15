@@ -19,7 +19,12 @@ func _ready() -> void:
 	cyan = material(Color("#4ce6ff"), 0.0, true)
 	amber = material(Color("#ffad55"), 0.0, true)
 	var env := Environment.new()
-	env.background_mode = Environment.BG_COLOR
+	env.background_mode = Environment.BG_SKY
+	var panorama := PanoramaSkyMaterial.new()
+	panorama.panorama = preload("res://game/space_bridge/textures/2k_stars_milky_way.jpg")
+	var sky := Sky.new()
+	sky.sky_material = panorama
+	env.sky = sky
 	env.background_color = Color("#02040e")
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color("#a1badf")
@@ -34,6 +39,9 @@ func _ready() -> void:
 	add_child(light)
 	make_space()
 	make_bridge()
+	var detail := Node3D.new()
+	detail.set_script(preload("res://game/space_bridge/bridge_details.gd"))
+	add_child(detail)
 	var origin := get_parent().get_node("XROrigin3D")
 	for hand_name in ["LeftHand", "RightHand"]:
 		var controller := origin.get_node(hand_name) as XRController3D
@@ -104,6 +112,7 @@ func make_space() -> void:
 	planet.mesh = globe
 	var sm := ShaderMaterial.new()
 	sm.shader = preload("res://game/space_bridge/gas_giant.gdshader")
+	sm.set_shader_parameter("planet_map", preload("res://game/space_bridge/textures/2k_saturn.jpg"))
 	planet.material_override = sm
 	planet.position = Vector3(9,7,-75)
 	planet.rotation_degrees.z = -20
@@ -117,6 +126,7 @@ func make_space() -> void:
 	rings.mesh = mesh
 	var ring_mat := ShaderMaterial.new()
 	ring_mat.shader = preload("res://game/space_bridge/rings.gdshader")
+	ring_mat.set_shader_parameter("ring_map", preload("res://game/space_bridge/textures/2k_saturn_ring_alpha.png"))
 	rings.material_override = ring_mat
 	rings.scale.y = 0.008
 	rings.position = planet.position
