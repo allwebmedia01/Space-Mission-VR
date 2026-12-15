@@ -56,7 +56,6 @@ func _ready() -> void:
 	bridge.text_at(Vector3(0,2.77,3.36),"AIRLOCK  /  SEALED",30,Color("#ffc16d"),0.002).rotation_degrees.y=180
 	# Front HUD detail: fixed in world, not attached to user's face.
 	indicator = bridge.box_at(Vector3(0,1.46,-1.89),Vector3(0.06,0.018,0.035),ice)
-	bridge.text_at(Vector3(0,2.45,-3.07),"RING SYSTEM  /  ORBITAL SCIENCE",22,Color("#b1e9ff"),0.0025)
 	bridge.text_at(Vector3(0,0.23,-2.98),"PLANET TEXTURES: SOLAR SYSTEM SCOPE  /  CC BY 4.0",18,Color("#8aa0b5"),0.0018)
 	engine_audio = AudioStreamPlayer3D.new()
 	engine_audio.stream = tone(true)

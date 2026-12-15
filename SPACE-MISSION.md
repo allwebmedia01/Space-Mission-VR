@@ -1,11 +1,14 @@
-# Space Mission VR
-
-Standalone Meta Quest 3 / 3S project based on [Godot XR Template](https://github.com/GodotVR/godot-xr-template) (MIT; original notices retained). Initial milestone: verify XR runtime and Quest APK export using the original demo scenes. Space Pilot gameplay and production art are not implemented yet.
-
-## Build
-- Godot 4.7.2, matching Android export templates, JDK 17, Android SDK and OpenXR Vendors 5.1.0-stable.
-- Import project.godot. Install the Android build template. Export using the Android Quest preset.
-- GitHub Actions > Build Quest APK > Run workflow; download the APK artifact if the workflow passes.
-- On a developer-enabled Quest connected over USB: `adb install -r Space-Mission-VR.apk`.
-
-The upstream template and its asset licenses are retained. No commercial third-party art is included by this customization.
+# Space Mission VR — playable prototype 0.7
+Standalone Quest 3 / 3S orbital survey experience, based on Godot XR Template.
+Six destinations: Saturn, Earth, Moon, Mars, Jupiter, Neptune. Complete a five-second scan at each for up to 600 points. Repeat scans do not award points. Distances, scale and travel are illustrative, not a scientific simulation. Wormhole transit is fictional.
+## Controls
+- A/X: next destination; B/Y: wormhole transit to selected destination.
+- Trigger: scan, or point at NEXT / SCAN / WARP / RESET on the console and press trigger.
+- Right thumbstick: limited orbital steering and approach. Grip near virtual stick with right controller, then tilt it; release to stop grabbing.
+- Hand tracking (experimental): pinch index/thumb close to one of four console buttons.
+- Desktop test: N / B / Space / R, WASD.
+- Exhibition: 90 seconds of inactivity returns to Saturn with score reset. Reset button clears current session.
+## Build / test
+GitHub Actions > Build Quest APK. Download the artifact only after a successful build. Enable Developer Mode and USB debugging; install with adb install -r Space-Mission-VR.apk.
+Run mission regression: godot --headless --xr-mode off --path . --script tests/mission_smoke.gd
+Actual headset tracking, stereo visuals, comfort, frame rate, and sustained kiosk operation require device acceptance testing.

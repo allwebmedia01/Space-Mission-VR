@@ -11,6 +11,7 @@ var gauge: MeshInstance3D
 var progress := 0.0
 var scanning := false
 var completed := false
+var mission: Node3D
 
 func _ready() -> void:
 	hull = material(Color("#283747"), 0.65)
@@ -42,10 +43,13 @@ func _ready() -> void:
 	var detail := Node3D.new()
 	detail.set_script(preload("res://game/space_bridge/bridge_details.gd"))
 	add_child(detail)
+	mission = Node3D.new()
+	mission.set_script(preload("res://game/space_bridge/mission_control.gd"))
+	add_child(mission)
 	var origin := get_parent().get_node("XROrigin3D")
 	for hand_name in ["LeftHand", "RightHand"]:
 		var controller := origin.get_node(hand_name) as XRController3D
-		controller.button_pressed.connect(on_button)
+		controller.button_pressed.connect(mission.controller_action.bind(controller))
 
 func material(color: Color, metal: float = 0.0, glow: bool = false) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -123,6 +127,7 @@ func make_space() -> void:
 	mesh.outer_radius = 43.0
 	mesh.rings = 96
 	mesh.ring_segments = 8
+	rings.name = "SaturnRings"
 	rings.mesh = mesh
 	var ring_mat := ShaderMaterial.new()
 	ring_mat.shader = preload("res://game/space_bridge/rings.gdshader")
@@ -165,7 +170,6 @@ func make_bridge() -> void:
 	gauge.scale.x = 0.001
 	text_at(Vector3(-1.72,1.22,-2.17),"NAVIGATION\nORBIT LOCKED",25,Color("#69e9ff"),0.002)
 	text_at(Vector3(1.72,1.22,-2.17),"SYSTEMS\nO2  100%  /  NOMINAL",25,Color("#ffbb77"),0.002)
-	text_at(Vector3(0,2.78,-3.07),"M I S S I O N   0 1    /    S A T U R N",34,Color("#b1e9ff"),0.003)
 	var ground := StaticBody3D.new()
 	var collision := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
@@ -175,27 +179,10 @@ func make_bridge() -> void:
 	ground.add_child(collision)
 	add_child(ground)
 
-func on_button(action: StringName) -> void:
-	if action == &"trigger_click" or action == &"ax_button":
-		if completed:
-			progress = 0.0
-			completed = false
-		scanning = true
-
-func _unhandled_key_input(event: InputEvent) -> void:
-	if event.is_action_pressed("ui_accept"):
-		on_button(&"trigger_click")
-
 func _process(delta: float) -> void:
-	if not is_instance_valid(planet):
+	if not is_instance_valid(planet) or not is_instance_valid(mission):
 		return
 	planet.rotate_y(delta*0.025)
-	if scanning:
-		progress = minf(1.0,progress + delta/5.0)
-		status.text = "SCANNING SATURN   %03d%%" % int(progress*100.0)
-		if progress >= 1.0:
-			scanning = false
-			completed = true
-			status.text = "SCAN COMPLETE  /  TRIGGER TO REPEAT"
+	mission.tick(delta)
 	gauge.scale.x = maxf(0.001,progress)
 	gauge.position.x = -0.55 + 0.55*progress

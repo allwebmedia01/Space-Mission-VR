@@ -31,6 +31,8 @@ jobs:
           cp -a /tmp/xr-vendors/asset/addons/godotopenxrvendors addons/
       - name: Import project
         run: godot --headless --editor --import
+      - name: Mission regression test
+        run: godot --headless --xr-mode off --path . --script tests/mission_smoke.gd
       - name: Configure Android paths
         run: |
           mkdir -p "$HOME/.config/godot"
