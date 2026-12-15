@@ -14,31 +14,66 @@ func run_test() -> void:
 		return
 	print("PASS imported art model")
 	var mission: Node3D = bridge.mission
+	var guide: Node3D = mission.guide
+	for id in ["welcome","boot","saturn","earth","moon","mars","jupiter","neptune","correct","retry","warp","finish","alert"]:
+		var clip := load("res://game/space_bridge/guide/voice/"+id+".wav") as AudioStream
+		if clip == null or clip.get_length() <= 0.0:
+			push_error("Missing voice clip: "+id)
+			quit(1)
+			return
+	print("PASS 13 prerecorded Thai narration clips")
+	if guide.phase != "start" or bridge.planet.visible or guide.enabled != [2]:
+		push_error("Start screen invalid")
+		quit(1)
+		return
+	guide.default_action()
+	mission.tick(4.1)
+	if guide.phase != "active" or not bridge.planet.visible:
+		push_error("Boot sequence invalid")
+		quit(1)
+		return
+	var actions = [[0,2],[0,1],[0,0,1],[0,1,0],[1,0,1],[0,1,2]]
 	for i in range(6):
-		if i>0:
-			mission.command("next")
-			mission.command("warp")
+		if guide.phase != "active" or mission.destination != i:
+			push_error("Mission stage invalid")
+			quit(1)
+			return
+		if i == 0 or i == 1 or i == 2 or i == 4:
+			var old_stage: int = guide.stage
+			var old_value: int = guide.value
+			guide.accept(1-actions[i][0])
+			if guide.stage != old_stage or guide.value != old_value or mission.score != i*100:
+				push_error("Wrong answer was accepted")
+				quit(1)
+				return
+		for button in actions[i]:
+			guide.accept(button)
+		if guide.phase != "success" or mission.score != (i+1)*100 or not bridge.completed:
+			push_error("Mission mechanics or scoring invalid "+str(i))
+			quit(1)
+			return
+		print("MISSION PASS ",i+1," SCORE ",mission.score)
+		guide.accept(2)
+		if i < 5:
 			mission.tick(1.6)
 			if not mission.warp_active or bridge.planet.visible:
 				push_error("Transit phase invalid")
 				quit(1)
 				return
 			mission.tick(1.5)
-		if mission.destination != i or not bridge.planet.visible:
-			push_error("Destination invalid")
-			quit(1)
-			return
-		mission.command("scan")
-		mission.tick(5.1)
-		if mission.score != (i+1)*100 or not bridge.completed:
-			push_error("Scan scoring invalid")
-			quit(1)
-			return
-		print("MISSION PASS ",i+1," SCORE ",mission.score)
-	mission.command("scan")
-	mission.tick(5.1)
+	if guide.phase != "end" or mission.score != 600:
+		push_error("End report invalid")
+		quit(1)
+		return
+	guide.accept(0)
 	if mission.score != 600:
 		push_error("Duplicate scoring invalid")
+		quit(1)
+		return
+	print("PASS guided start, six distinct activities, wrong answers, warp and final report")
+	guide.accept(2)
+	if guide.phase != "start" or mission.score != 0:
+		push_error("Replay failed")
 		quit(1)
 		return
 	mission.tick(91.0)
@@ -46,7 +81,8 @@ func run_test() -> void:
 		push_error("Auto reset invalid")
 		quit(1)
 		return
-	print("PASS duplicate scoring, reset, attract mode")
+	print("PASS replay, auto reset, attract mode")
+
 	# Locomotion: bound the virtual rig to a 0.45 m disk, preserve vertical
 	# position and orientation, and leave the native headset pose alone.
 	var rig: XROrigin3D = mission.origin
@@ -88,4 +124,9 @@ func run_test() -> void:
 		return
 	print("PASS limited walk radius, deadzone, warp lock and no forced recenter")
 
+	guide.voice.stop()
+	guide.voice.stream = null
+	scene.queue_free()
+	await process_frame
+	await process_frame
 	quit(0)

@@ -1,20 +1,18 @@
-# Space Mission VR — playable prototype 0.10
-Standalone Quest 3 / 3S orbital survey experience, based on Godot XR Template.
-Six destinations: Saturn, Earth, Moon, Mars, Jupiter, Neptune. Complete a five-second scan at each for up to 600 points. Repeat scans do not award points. Distances, scale and travel are illustrative, not a scientific simulation. Wormhole transit is fictional.
-## Controls
-- A/X: next destination; B/Y: wormhole transit to selected destination.
-- Trigger: scan, or point at NEXT / SCAN / WARP / RESET on the console and press trigger.
-- Left thumbstick: slow virtual walking, limited to a 0.45 m radius around the starting position at 0.25 m/s. No teleport, snap-turn or forced recenter; natural headset movement remains tracked. Walking is disabled during warp.
-- Right thumbstick: limited orbital steering and approach. Grip near virtual stick with right controller, then tilt it; release to stop grabbing.
-- Hand tracking (experimental): pinch index/thumb close to one of four console buttons.
-- Desktop test: N / B / Space / R, WASD (ship), arrow keys (limited walk).
-- Exhibition: 90 seconds of inactivity returns to Saturn with score reset. Reset button clears current session.
+# Space Mission VR — guided prototype 0.11
+Standalone Meta Quest 3 / 3S orbital science game using Godot XR Template.
+## Start and play
+- Put on the headset facing the cockpit. Press the glowing start button, or press a controller trigger.
+- Listen to the prerecorded Thai ship assistant. The shutters open and instruments light up.
+- Point the controller at a glowing button and press trigger. The beam shows pointing direction. A/X selects left choice; B/Y selects right choice. When only one option is shown, trigger confirms without pointing.
+- Left thumbstick moves slowly within 0.45 m of the starting position (0.25 m/s); no teleport, forced recenter or walking during warp. Right thumbstick and right grip retain limited orbital steering. Hand pinch close to visible buttons is experimental.
+- PC regression controls: 1/2 choices, 3 continue, 4 reset, Space single action, R restart, arrow keys limited walk, WASD steering.
+## Six activities
+Saturn: identify ring composition and confirm. Earth: dodge simulated debris in two directions. Moon: reduce simulated speed before landing. Mars: scan both regions, then select the stronger ice signal. Jupiter: correct alternating stability alerts. Neptune: allocate power to both systems, then transmit.
+Every completed activity awards 100 points once; retry counts are shown in final report. Educational activities and travel scales are simplified, not physical simulations. Wormholes are hypothetical. 90 seconds idle resets the session.
+## Voice and fonts
+Thai assistant uses prerecorded Windows Microsoft Pattara synthesized speech; no cloud calls in APK. Engine is not bundled. Noto Sans Thai under SIL OFL 1.1; license in guide/OFL.txt. Original dialogue written for the game.
+## Assets
+Kenney and KayKit CC0, NASA spacecraft, Webb imagery, Solar System Scope textures. Credits within game/space_bridge/art, astronomy and texture credit files. NASA models use illustrative scaling; no endorsement implied.
 ## Build / test
-GitHub Actions > Build Quest APK. Download the artifact only after a successful build. Enable Developer Mode and USB debugging; install with adb install -r Space-Mission-VR.apk.
-Run mission regression: godot --headless --xr-mode off --path . --script tests/mission_smoke.gd
-Actual headset tracking, stereo visuals, comfort, frame rate, and sustained kiosk operation require device acceptance testing.
-
-## Art assets
-Kenney Space Station Kit (CC0), NASA Cassini model, Webb astronomy imagery, and Solar System Scope planetary textures. See game/space_bridge/art/CREDITS.md and astronomy/CREDITS.md.
-
-Art update: muted flight-deck materials, animated instrument displays, Earth cloud and night-light maps. Instrument displays are illustrative. Preview images are desktop renders, not headset captures.
+GitHub Actions > Build Quest APK. After success download artifact and sideload with adb install -r Space-Mission-VR.apk. Run local test: godot --headless --xr-mode off --path . --script tests/mission_smoke.gd
+Preview images are desktop renders. Device acceptance testing, stereo rendering, comfort, tracking, hand interactions and FPS on Quest are still required.

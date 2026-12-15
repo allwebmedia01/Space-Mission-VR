@@ -74,12 +74,39 @@ func box_at(pos: Vector3, size: Vector3, mat: Material, angle: Vector3 = Vector3
 	var obj := MeshInstance3D.new()
 	var mesh := BoxMesh.new()
 	mesh.size = size
-	obj.mesh = mesh
+	if (mat == hull or mat == trim or mat == black) and minf(size.x,minf(size.y,size.z)) >= 0.10:
+		obj.mesh = rounded_hull_box(size)
+	else:
+		obj.mesh = mesh
 	obj.material_override = mat
 	obj.position = pos
 	obj.rotation_degrees = angle
 	add_child(obj)
 	return obj
+
+func rounded_hull_box(size: Vector3) -> ArrayMesh:
+	var base := BoxMesh.new()
+	base.size = size
+	base.subdivide_width = 3
+	base.subdivide_height = 3
+	base.subdivide_depth = 3
+	var arrays := base.get_mesh_arrays()
+	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	var radius := minf(0.045,minf(size.x,minf(size.y,size.z))*0.18)
+	var inner := size*0.5-Vector3.ONE*radius
+	for i in range(vertices.size()):
+		var p := vertices[i]
+		var q := p.clamp(-inner,inner)
+		var n := (p-q).normalized()
+		vertices[i] = q+n*radius
+		normals[i] = n
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	var result := ArrayMesh.new()
+	result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+	return result
+
 
 func beam(a: Vector3, b: Vector3, width: float, mat: Material) -> void:
 	var obj := box_at((a+b)/2.0, Vector3(width,width,a.distance_to(b)), mat)
@@ -88,6 +115,7 @@ func beam(a: Vector3, b: Vector3, width: float, mat: Material) -> void:
 func text_at(pos: Vector3, words: String, font: int, tint: Color, pixel: float = 0.0025) -> Label3D:
 	var label := Label3D.new()
 	label.text = words
+	label.font = preload("res://game/space_bridge/guide/NotoSansThai.ttf")
 	label.font_size = font
 	label.pixel_size = pixel
 	label.modulate = tint
@@ -175,13 +203,13 @@ func make_bridge() -> void:
 	box_at(Vector3(0,0.58,-1.8),Vector3(1.65,0.95,0.85),hull)
 	box_at(Vector3(0,1.05,-1.8),Vector3(1.62,0.035,0.78),trim)
 	box_at(Vector3(0,1.20,-1.95),Vector3(1.42,0.43,0.10),black,Vector3(-12,0,0))
-	text_at(Vector3(0,1.31,-1.885),"S P A C E   M I S S I O N",38,Color("#77e9ff"),0.0018)
-	status = text_at(Vector3(0,1.17,-1.85),"ORBITAL SURVEY  /  TRIGGER TO SCAN",27,Color("#e2f6ff"),0.0017)
+	text_at(Vector3(0,1.31,-1.885),"ภารกิจพิชิตจักรวาล",38,Color("#77e9ff"),0.0018)
+	status = text_at(Vector3(0,1.17,-1.85),"พร้อมออกเดินทาง",27,Color("#e2f6ff"),0.0017)
 	box_at(Vector3(0,1.095,-1.84),Vector3(1.12,0.025,0.025),trim)
 	gauge = box_at(Vector3(-0.55,1.095,-1.82),Vector3(1.1,0.027,0.025),cyan)
 	gauge.scale.x = 0.001
-	text_at(Vector3(-1.72,1.22,-2.17),"NAVIGATION\nORBIT LOCKED",25,Color("#69e9ff"),0.002)
-	text_at(Vector3(1.72,1.22,-2.17),"SYSTEMS\nO2  100%  /  NOMINAL",25,Color("#ffbb77"),0.002)
+	text_at(Vector3(-1.72,1.22,-2.17),"ระบบนำทาง\nพร้อมใช้งาน",25,Color("#69e9ff"),0.002)
+	text_at(Vector3(1.72,1.22,-2.17),"ระบบยาน\nออกซิเจน 100%",25,Color("#ffbb77"),0.002)
 	var ground := StaticBody3D.new()
 	var collision := CollisionShape3D.new()
 	var shape := BoxShape3D.new()

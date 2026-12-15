@@ -4,6 +4,8 @@ const BASE = "res://game/space_bridge/art/"
 var bridge: Node3D
 var probe: Node3D
 var probe_label: Label3D
+var iss: Node3D
+var juno: Node3D
 
 func _ready() -> void:
 	bridge = get_parent()
@@ -23,6 +25,10 @@ func _ready() -> void:
 	add_prop("kaykit/containers_B", Vector3(2.51,0.21,2.5), Vector3(0.58,0.42,0.52), -12.0)
 	# Small museum placard and original spacecraft model in Saturn orbit.
 	probe = add_prop("cassini",Vector3(-9,3.2,-24),Vector3(5.3,5.3,5.3),-25.0)
+	iss = add_prop("iss",Vector3(-9,4,-28),Vector3(8,6,7),-15.0)
+	juno = add_prop("juno",Vector3(-9,4,-28),Vector3(6,5,5),-18.0)
+	iss.hide()
+	juno.hide()
 	probe_label = bridge.text_at(Vector3(-2.18,2.65,-3.02),"CASSINI-HUYGENS / NASA",23,Color("#a6d9f5"),0.002)
 	# Mild local fill lights, no dynamic shadows.
 	for s: float in [-1.0,1.0]:
@@ -68,7 +74,10 @@ func add_prop(id: String, at: Vector3, maximum: Vector3, yaw: float) -> Node3D:
 func _process(delta: float) -> void:
 	if not is_instance_valid(probe) or not is_instance_valid(bridge.mission):
 		return
-	probe.visible = bridge.mission.destination == 0 and not bridge.mission.warp_active
-	probe_label.visible = probe.visible
+	probe.visible = bridge.mission.destination == 0 and not bridge.mission.warp_active and bridge.mission.guide.phase in ["active","success"]
+	iss.visible = bridge.mission.destination == 1 and not bridge.mission.warp_active and bridge.mission.guide.phase in ["active","success"]
+	juno.visible = bridge.mission.destination == 4 and not bridge.mission.warp_active and bridge.mission.guide.phase in ["active","success"]
+	probe_label.visible = probe.visible or iss.visible or juno.visible
+	probe_label.text = "สถานีอวกาศนานาชาติ / NASA" if iss.visible else ("ยานจูโน / NASA" if juno.visible else "ยานแคสสินี / NASA")
 	if probe.visible:
 		probe.rotate_y(delta*0.025)

@@ -22,6 +22,10 @@ var ring: MeshInstance3D
 var portal: Node3D
 var portal_mesh: MeshInstance3D
 var buttons: Array[MeshInstance3D] = []
+var button_labels: Array[Label3D] = []
+var button_backplates: Array[MeshInstance3D] = []
+var pointers: Array[MeshInstance3D] = []
+var guide: Node3D
 var button_actions = ["next","scan","warp","reset"]
 var destination := 0
 var selected := 0
@@ -49,18 +53,20 @@ func _ready() -> void:
 	ring = bridge.get_node("SaturnRings")
 	hud_mat = bridge.material(Color("#16445c"),0.0,true)
 	selected_mat = bridge.material(Color("#4ee6ff"),0.0,true)
-	bridge.box_at(Vector3(0,2.89,-3.16),Vector3(2.0,0.38,0.06),bridge.black)
+	bridge.box_at(Vector3(0,2.78,-3.16),Vector3(2.65,0.56,0.06),bridge.black)
 	bridge.box_at(Vector3(0,1.46,-1.96),Vector3(1.33,0.16,0.055),bridge.black)
-	heading = bridge.text_at(Vector3(0,3.00,-3.11),"",34,Color("#b1e9ff"),0.003)
+	heading = bridge.text_at(Vector3(0,2.97,-3.11),"",42,Color("#b1e9ff"),0.003)
 	nav = bridge.text_at(Vector3(0,1.46,-1.89),"",31,Color("#8cecff"),0.0018)
-	info = bridge.text_at(Vector3(0,2.88,-3.11),"",26,Color("#b1e9ff"),0.0022)
-	timer_label = bridge.text_at(Vector3(0,2.76,-3.11),"",22,Color("#ffc16d"),0.0022)
+	info = bridge.text_at(Vector3(0,2.78,-3.11),"",35,Color("#e1f4ff"),0.0035)
+	timer_label = bridge.text_at(Vector3(0,2.59,-3.11),"",29,Color("#ffc16d"),0.0028)
 	for i in range(4):
 		var x := -0.48+float(i)*0.32
 		var button: MeshInstance3D = bridge.box_at(Vector3(x,1.07,-1.49),Vector3(0.25,0.055,0.19),hud_mat)
 		buttons.append(button)
-		var label: Label3D = bridge.text_at(Vector3(x,1.104,-1.49),button_actions[i].to_upper(),23,Color.WHITE,0.0013)
-		label.rotation_degrees.x = -90
+		var backing: MeshInstance3D = bridge.box_at(Vector3(x,1.16,-1.59),Vector3(0.30,0.15,0.048),bridge.black)
+		button_backplates.append(backing)
+		var label: Label3D = bridge.text_at(Vector3(x,1.16,-1.56),"",30,Color.WHITE,0.00165)
+		button_labels.append(label)
 	lever = Node3D.new()
 	lever.position = Vector3(0.89,0.99,-0.72)
 	add_child(lever)
@@ -110,43 +116,26 @@ func _ready() -> void:
 		add_child(dot_mesh)
 		dot_mesh.hide()
 		hand_dots.append(dot_mesh)
-	update_hud()
+	guide = Node3D.new()
+	guide.name = "MissionGuide"
+	guide.set_script(preload("res://game/space_bridge/guide/mission_guide.gd"))
+	add_child(guide)
+	make_pointer(left)
+	make_pointer(right)
 
 func update_hud() -> void:
-	heading.text = "MISSION %02d  /  %s" % [destination+1,NAMES[destination]]
-	nav.text = "TARGET: %s   |   SCORE %03d" % [NAMES[selected],score]
-	info.text = FACTS[destination]
-	timer_label.text = "A: NEXT | B: WARP | TRIGGER: SCAN"
-	if visited.size() == NAMES.size():
-		timer_label.text = "ALL SIX SURVEYS COMPLETE  /  RESET TO REPLAY"
+	if is_instance_valid(guide):
+		guide.render_hud()
 
 func command(action: String) -> void:
 	idle = 0.0
 	attract = false
-	if action == "reset":
-		reset_session()
+	if not is_instance_valid(guide):
 		return
-	if warp_active:
-		return
-	match action:
-		"next":
-			selected = (selected+1)%NAMES.size()
-		"prev":
-			selected = posmod(selected-1,NAMES.size())
-		"warp":
-			warp_active = true
-			warp_time = 0.0
-			bridge.scanning = false
-			bridge.completed = false
-			bridge.progress = 0.0
-			portal.show()
-			bridge.status.text = "WORMHOLE TRANSIT"
-		"scan":
-			if not bridge.scanning:
-				bridge.progress = 0.0
-				bridge.completed = false
-				bridge.scanning = true
-	update_hud()
+	var index := button_actions.find(action)
+	if index >= 0:
+		guide.accept(index)
+
 
 func reset_session() -> void:
 	score = 0
@@ -163,6 +152,8 @@ func reset_session() -> void:
 	offset = Vector2.ZERO
 	gripping = false
 	apply_destination()
+	if is_instance_valid(guide):
+		guide.reset()
 	idle = 0.0
 	attract = false
 	update_hud()
@@ -174,8 +165,39 @@ func apply_destination() -> void:
 	ring.visible = destination == 0
 	bridge.planet.scale = Vector3.ONE * (0.55 if destination == 2 else 1.0)
 	bridge.planet.show()
-	bridge.status.text = "ORBIT LOCKED  /  TRIGGER TO SCAN"
+	bridge.status.text = "พร้อมปฏิบัติภารกิจ"
 	update_hud()
+
+func make_pointer(controller: XRController3D) -> void:
+	var ray := MeshInstance3D.new()
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = 0.0025
+	mesh.bottom_radius = 0.0025
+	mesh.height = 1.0
+	mesh.radial_segments = 6
+	ray.mesh = mesh
+	ray.rotation_degrees.x = 90.0
+	ray.position.z = -0.5
+	ray.material_override = bridge.material(Color("#73dbda"),0.0,true)
+	controller.add_child(ray)
+	ray.hide()
+	pointers.append(ray)
+
+func update_pointers() -> void:
+	for i in range(pointers.size()):
+		var controller: XRController3D = left if i == 0 else right
+		var ray := pointers[i]
+		ray.visible = controller.get_is_active() and not warp_active
+		if not ray.visible:
+			continue
+		var hit := aim_button(controller)
+		var index := button_actions.find(hit)
+		var distance := 1.8
+		if index >= 0:
+			distance = clampf(controller.global_position.distance_to(buttons[index].global_position),0.1,2.8)
+		ray.scale.y = distance
+		ray.position.z = -distance*0.5
+
 
 func aim_button(controller: XRController3D) -> String:
 	if not controller.get_is_active():
@@ -184,6 +206,8 @@ func aim_button(controller: XRController3D) -> String:
 	var best := 0.94
 	var result := ""
 	for i in range(buttons.size()):
+		if not buttons[i].visible:
+			continue
 		var v := buttons[i].global_position-controller.global_position
 		if v.length() > 3.0 or v.length() < 0.001:
 			continue
@@ -197,16 +221,26 @@ func controller_action(action: StringName, controller: XRController3D) -> void:
 	match action:
 		&"trigger_click":
 			var hit := aim_button(controller)
-			command(hit if hit != "" else "scan")
+			if hit != "":
+				command(hit)
+			else:
+				guide.default_action()
 		&"ax_button":
-			command("next")
+			if guide.enabled.has(0):
+				guide.accept(0)
+			else:
+				guide.default_action()
 		&"by_button":
-			command("warp")
+			if guide.enabled.has(1):
+				guide.accept(1)
+			else:
+				guide.default_action()
 		&"menu_button":
-			command("reset")
+			reset_session()
 		&"grip_click":
 			if controller == right and controller.global_position.distance_to(lever.global_position+Vector3(0,0.25,0)) < 0.36:
 				gripping = true
+
 
 func check_hands() -> void:
 	for i in range(2):
@@ -224,7 +258,7 @@ func check_hands() -> void:
 		var down := tip.distance_to(thumb) < 0.027
 		if down and not pinch[i]:
 			for j in range(buttons.size()):
-				if dot_mesh.global_position.distance_to(buttons[j].global_position) < 0.15:
+				if buttons[j].visible and dot_mesh.global_position.distance_to(buttons[j].global_position) < 0.15:
 					command(button_actions[j])
 					break
 		pinch[i] = down
@@ -232,10 +266,13 @@ func check_hands() -> void:
 func _unhandled_key_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
-			KEY_N: command("next")
-			KEY_B: command("warp")
-			KEY_R: command("reset")
-			KEY_SPACE: command("scan")
+			KEY_1: guide.accept(0)
+			KEY_2: guide.accept(1)
+			KEY_3: guide.accept(2)
+			KEY_4: guide.accept(3)
+			KEY_SPACE: guide.default_action()
+			KEY_R: reset_session()
+
 
 # Artificial locomotion only. Native headset/controller tracking stays untouched.
 const WALK_RADIUS := 0.45
@@ -283,7 +320,7 @@ func tick(delta: float) -> void:
 	if idle > 90.0:
 		reset_session()
 		attract = true
-		timer_label.text = "READY FOR NEXT VISITOR"
+		timer_label.text = "พร้อมสำหรับผู้เล่นคนถัดไป"
 	if warp_active:
 		warp_time += delta
 		portal_mesh.rotate_y(delta*0.4)
@@ -317,15 +354,6 @@ func tick(delta: float) -> void:
 		lever.rotation_degrees = Vector3(-steering.y*18.0,0,-steering.x*18.0)
 		bridge.planet.position = Vector3(9+offset.x,7,-75+offset.y)
 		ring.position = bridge.planet.position
-		if bridge.scanning:
-			bridge.progress = minf(1.0,bridge.progress+delta/5.0)
-			bridge.status.text = "SCANNING %s  %03d%%" % [NAMES[destination],int(bridge.progress*100)]
-			if bridge.progress >= 1.0:
-				bridge.scanning = false
-				bridge.completed = true
-				if not visited.has(destination):
-					visited.append(destination)
-					score += 100
-				bridge.status.text = "SURVEY COMPLETE  /  +100 MAX"
-				update_hud()
+	guide.tick(delta)
+	update_pointers()
 	check_hands()

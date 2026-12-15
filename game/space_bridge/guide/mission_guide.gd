@@ -1,0 +1,349 @@
+extends Node3D
+## Offline guided mission director. All science activities use illustrative scales.
+const NAMES = ["ดาวเสาร์","โลก","ดวงจันทร์","ดาวอังคาร","ดาวพฤหัสบดี","ดาวเนปจูน"]
+const TOPICS = ["วิเคราะห์วงแหวน","หลบขยะอวกาศ","ลงจอดจำลอง","ค้นหาน้ำแข็ง","รักษาเสถียรภาพ","จัดสรรพลังงาน"]
+const FACTS = ["วงแหวนประกอบด้วยน้ำแข็งและหิน","ขยะอวกาศเสี่ยงชนดาวเทียมและยาน","แรงโน้มถ่วงประมาณ 1/6 ของโลก","พบน้ำแข็งบริเวณขั้วดาวและใต้ผิว","จุดแดงใหญ่คือพายุขนาดมหึมา","ดาวเนปจูนมีลมที่รุนแรงมาก"]
+const CLIPS = ["saturn","earth","moon","mars","jupiter","neptune"]
+const FONT = preload("res://game/space_bridge/guide/NotoSansThai.ttf")
+const ROOT = "res://game/space_bridge/guide/voice/"
+var mission: Node3D
+var bridge: Node3D
+var voice: AudioStreamPlayer
+var arrow: Label3D
+var arrow2: Label3D
+var shutters: Array[MeshInstance3D] = []
+var lamp: DirectionalLight3D
+var environment: Environment
+var phase := "start"
+var stage := 0
+var value := 0
+var elapsed := 0.0
+var pulse := 0.0
+var mistakes := 0
+var enabled: Array[int] = []
+var prompt := ""
+var choices: Array[String] = ["","","",""]
+var notice := ""
+var result_label: Label3D
+var result_back: MeshInstance3D
+var hazards: Node3D
+var shutter_material: StandardMaterial3D
+
+func _ready() -> void:
+	mission = get_parent()
+	bridge = mission.bridge
+	voice = AudioStreamPlayer.new()
+	voice.volume_db = -4.0
+	add_child(voice)
+	for n in bridge.get_children():
+		if n is DirectionalLight3D:
+			lamp = n
+		if n is WorldEnvironment:
+			environment = n.environment
+	shutter_material = bridge.material(Color("#202a31"),0.18)
+	for s: float in [-1.0,1.0]:
+		var door: MeshInstance3D = bridge.box_at(Vector3(s*1.55,2.04,-3.41),Vector3(3.1,2.19,0.12),shutter_material)
+		shutters.append(door)
+	arrow = bridge.text_at(Vector3.ZERO,"↓",44,Color("#ffd873"),0.003)
+	arrow2 = bridge.text_at(Vector3.ZERO,"↓",44,Color("#ffd873"),0.003)
+	result_back = bridge.box_at(Vector3(0,1.97,-2.38),Vector3(1.7,0.40,0.065),bridge.black)
+	result_label = bridge.text_at(Vector3(0,1.97,-2.33),"",38,Color("#ffd873"),0.003)
+	make_hazards()
+	# Keep label fonts explicit so Thai works without Android system fonts.
+	for n in [arrow,arrow2,result_label]:
+		n.font = FONT
+	reset()
+
+func speak(id: String) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	voice.stop()
+	var clip := load(ROOT+id+".wav") as AudioStream
+	if clip != null:
+		voice.stream = clip
+		voice.play()
+
+func set_choices(a: String = "", b: String = "", c: String = "", d: String = "เริ่มใหม่") -> void:
+	choices = [a,b,c,d]
+	enabled.clear()
+	for i in range(4):
+		var on := choices[i] != ""
+		mission.buttons[i].visible = on
+		mission.button_labels[i].visible = on
+		mission.button_backplates[i].visible = on
+		mission.button_labels[i].text = choices[i]
+		if on and i != 3:
+			enabled.append(i)
+	render_hud()
+
+func reset() -> void:
+	phase = "start"
+	stage = 0
+	value = 0
+	elapsed = 0.0
+	mistakes = 0
+	notice = ""
+	prompt = "กดไกนิ้วชี้ หรือปุ่มเริ่มภารกิจ"
+	bridge.planet.hide()
+	mission.ring.hide()
+	for i in range(shutters.size()):
+		shutters[i].position.x = -1.55 if i == 0 else 1.55
+		shutters[i].show()
+	set_lighting(0.16)
+	set_choices("","","เริ่มภารกิจ","")
+	speak("welcome")
+
+func set_lighting(factor: float) -> void:
+	if is_instance_valid(lamp):
+		lamp.light_energy = 1.2*factor
+	if environment != null:
+		environment.ambient_light_energy = 0.45*factor
+
+func render_hud() -> void:
+	if not is_instance_valid(mission.heading):
+		return
+	mission.heading.text = "ภารกิจพิชิตจักรวาล" if phase in ["start","boot"] else "%d / 6  %s" % [mission.destination+1,NAMES[mission.destination]]
+	mission.nav.text = "คะแนน %03d / 600" % mission.score
+	mission.info.text = prompt
+	mission.timer_label.text = notice if notice != "" else ("เล็งปุ่มแล้วกดไกนิ้วชี้" if enabled.size()>1 else "กดไกนิ้วชี้เพื่อทำต่อ")
+	if phase == "active":
+		bridge.status.text = TOPICS[mission.destination]
+	elif phase == "start":
+		bridge.status.text = "พร้อมออกเดินทาง"
+	elif phase == "boot":
+		bridge.status.text = "กำลังเปิดระบบยาน"
+	elif phase == "warp":
+		bridge.status.text = "รูหนอนจำลอง"
+	elif phase == "success":
+		bridge.status.text = "ภารกิจสำเร็จ +100"
+	elif phase == "end":
+		bridge.status.text = "สำรวจครบทั้ง 6 จุดหมาย"
+	result_back.visible = phase == "end"
+	result_label.text = "นักสำรวจจักรวาล\n600 / 600 คะแนน" if phase == "end" else ""
+
+func active_mission() -> void:
+	phase = "active"
+	stage = 0
+	value = 0
+	elapsed = 0.0
+	notice = ""
+	bridge.progress = 0.0
+	bridge.completed = false
+	bridge.planet.show()
+	mission.ring.visible = mission.destination == 0
+	set_lighting(1.0)
+	speak(CLIPS[mission.destination])
+	match mission.destination:
+		0:
+			prompt = "วงแหวนดาวเสาร์ประกอบด้วยอะไร?"
+			set_choices("น้ำแข็ง / หิน","แก๊สล้วน","")
+		1:
+			prompt = "ขยะอวกาศด้านขวา! เลือกทิศทางหลบ"
+			set_choices("หลบซ้าย","หลบขวา","")
+		2:
+			value = 90
+			moon_prompt()
+		3:
+			prompt = "สแกนขั้วดาวและเส้นศูนย์สูตรให้ครบ"
+			set_choices("ขั้วดาว","เส้นศูนย์สูตร","")
+		4:
+			prompt = "ยานเอียงซ้าย! ปรับระบบไปทางขวา"
+			set_choices("ปรับซ้าย","ปรับขวา","")
+		5:
+			prompt = "จัดพลังงาน 2 หน่วย: เครื่องมือและสื่อสาร"
+			set_choices("เครื่องมือ","สื่อสาร","")
+
+func moon_prompt() -> void:
+	prompt = "ความเร็วจำลอง %d  |  ลงจอดเมื่อไม่เกิน 30" % value
+	set_choices("ลดความเร็ว","ลงจอด","")
+
+func wrong() -> void:
+	mistakes += 1
+	notice = "ลองใหม่ — "+("ดูค่าความเร็ว" if mission.destination == 2 else "อ่านคำแนะนำ")
+	speak("retry")
+	render_hud()
+
+func complete_mission() -> void:
+	if not mission.visited.has(mission.destination):
+		mission.visited.append(mission.destination)
+		mission.score += 100
+	bridge.progress = 1.0
+	bridge.completed = true
+	phase = "success"
+	notice = "ความรู้ที่ได้รับ"
+	prompt = FACTS[mission.destination]
+	set_choices("","","สรุปผล" if mission.visited.size()==6 else "เดินทางต่อ")
+	speak("correct")
+
+func accept(index: int) -> void:
+	if index == 3 and choices[3] != "":
+		mission.reset_session()
+		return
+	if not enabled.has(index):
+		return
+	mission.idle = 0.0
+	notice = ""
+	if phase == "end":
+		mission.reset_session()
+		return
+	if phase == "start":
+		phase = "boot"
+		elapsed = 0.0
+		prompt = "ตรวจสอบพลังงานและระบบนำทาง"
+		set_choices("","","","")
+		speak("boot")
+		return
+	if phase == "success":
+		if mission.visited.size()==6:
+			phase = "end"
+			prompt = "สำเร็จ! ส่งข้อมูลวิทยาศาสตร์กลับโลก"
+			notice = "คะแนน %d / 600 | ลองใหม่ %d ครั้ง" % [mission.score,mistakes]
+			set_choices("","","เล่นอีกครั้ง","")
+			speak("finish")
+		else:
+			phase = "warp"
+			mission.selected = mission.destination+1
+			mission.warp_active = true
+			mission.warp_time = 0.0
+			mission.portal.show()
+			prompt = "เดินทางผ่านรูหนอนจำลอง"
+			notice = "แนวคิดสมมติ ยังใช้เดินทางจริงไม่ได้"
+			set_choices("","","","")
+			speak("warp")
+		return
+	if phase != "active":
+		return
+	match mission.destination:
+		0:
+			if stage == 0:
+				if index != 0:
+					wrong()
+					return
+				stage = 1
+				bridge.progress = 0.5
+				prompt = "ถูกต้อง! ยืนยันผลการวิเคราะห์วงแหวน"
+				set_choices("","","ยืนยัน")
+			else:
+				complete_mission()
+		1:
+			if index != stage:
+				wrong()
+				return
+			stage += 1
+			mission.offset.x = -4.0 if stage == 1 else 4.0
+			bridge.progress = float(stage)/2.0
+			if stage == 2:
+				complete_mission()
+			else:
+				prompt = "พบขยะด้านซ้าย! หลบอีกด้าน"
+				notice = "สัญญาณเตือนจากเรดาร์"
+				set_choices("หลบซ้าย","หลบขวา","")
+				speak("alert")
+		2:
+			if index == 0:
+				value = maxi(0,value-30)
+				bridge.progress = 0.8*float(90-value)/90.0
+				moon_prompt()
+			elif value <= 30:
+				complete_mission()
+			else:
+				wrong()
+		3:
+			if stage == 0:
+				value = value | (1 << index)
+				bridge.progress = 0.25*float(int((value&1)!=0)+int((value&2)!=0))
+				if value == 3:
+					stage = 1
+					prompt = "ขั้วดาวพบสัญญาณน้ำแข็งสูงกว่า เลือกจุดเก็บข้อมูล"
+					set_choices("ขั้วดาว","เส้นศูนย์สูตร","")
+				else:
+					notice = "สแกนแล้ว 1 / 2 พื้นที่"
+					set_choices("" if (value&1)!=0 else "ขั้วดาว","" if (value&2)!=0 else "เส้นศูนย์สูตร","")
+			elif index == 0:
+				complete_mission()
+			else:
+				wrong()
+		4:
+			if index != (1 if stage%2==0 else 0):
+				wrong()
+				return
+			stage += 1
+			bridge.progress = float(stage)/3.0
+			mission.offset.x = 2.0 if stage%2==1 else -2.0
+			if stage >= 3:
+				complete_mission()
+			else:
+				prompt = "ยานเอียงขวา! ปรับซ้าย" if stage%2==1 else "ยานเอียงซ้าย! ปรับขวา"
+				set_choices("ปรับซ้าย","ปรับขวา","")
+		5:
+			if stage == 0:
+				if (value & (1<<index)) != 0:
+					wrong()
+					return
+				value = value | (1<<index)
+				bridge.progress = 0.3*float(int((value&1)!=0)+int((value&2)!=0))
+				if value == 3:
+					stage = 1
+					prompt = "พลังงานพร้อมทั้งสองระบบ ส่งข้อมูลกลับโลก"
+					set_choices("","","ส่งข้อมูล")
+				else:
+					prompt = "จัดพลังงานให้อีกระบบหนึ่ง"
+					set_choices("เครื่องมือ","สื่อสาร","")
+			else:
+				complete_mission()
+
+func default_action() -> void:
+	if enabled.size() == 1:
+		accept(enabled[0])
+	else:
+		notice = "เลือกปุ่มซ้ายหรือขวา"
+		render_hud()
+
+func tick(delta: float) -> void:
+	pulse += delta
+	update_hazards(delta)
+	if phase == "boot":
+		elapsed += delta
+		var t := clampf(elapsed/4.0,0.0,1.0)
+		set_lighting(lerpf(0.16,1.0,t))
+		for i in range(shutters.size()):
+			shutters[i].position.x = (-1.0 if i==0 else 1.0)*lerpf(1.55,5.0,t)
+		bridge.progress = t
+		if t >= 1.0:
+			for door in shutters:
+				door.hide()
+			active_mission()
+	elif phase == "warp" and not mission.warp_active:
+		active_mission()
+	# Both available choices glow; single-action prompts use one arrow.
+	for i in range(4):
+		mission.buttons[i].material_override = mission.selected_mat if enabled.has(i) else mission.hud_mat
+		mission.button_labels[i].modulate = Color("#b5f5ff") if enabled.has(i) else Color.WHITE
+	arrow.visible = enabled.size()>0
+	arrow2.visible = enabled.size()>1
+	if arrow.visible:
+		arrow.position = mission.buttons[enabled[0]].position+Vector3(0,0.30+sin(pulse*2.5)*0.025,0.03)
+	if arrow2.visible:
+		arrow2.position = mission.buttons[enabled[1]].position+Vector3(0,0.30+sin(pulse*2.5)*0.025,0.03)
+
+func make_hazards() -> void:
+	hazards = Node3D.new()
+	add_child(hazards)
+	var debris_mat: StandardMaterial3D = bridge.material(Color("#b5a79a"),0.3)
+	for i in range(7):
+		var piece := MeshInstance3D.new()
+		var mesh := BoxMesh.new()
+		mesh.size = Vector3(0.45+0.13*(i%3),0.32+0.15*(i%2),0.26+0.09*(i%4))
+		piece.mesh = mesh
+		piece.material_override = debris_mat
+		piece.position = Vector3(float(i%3-1)*1.9,float(i%4-1)*1.2,-float(i%2)*2.2)
+		piece.rotation_degrees = Vector3(i*17,i*39,i*23)
+		hazards.add_child(piece)
+	hazards.hide()
+
+func update_hazards(delta: float) -> void:
+	hazards.visible = phase == "active" and mission.destination == 1
+	if hazards.visible:
+		hazards.position = Vector3(5.5 if stage==0 else -5.5,3.2,-16.0)
+		for piece in hazards.get_children():
+			piece.rotate_y(delta*0.18)

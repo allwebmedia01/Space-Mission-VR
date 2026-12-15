@@ -24,7 +24,7 @@ func _ready() -> void:
 			var x := s * 2.02 - 0.19 + float(i) * 0.076
 			bridge.box_at(Vector3(x, 0.59, -1.03), Vector3(0.028, 0.057, 0.023), steel, Vector3(18.0, 0.0, 0.0))
 			bridge.box_at(Vector3(x, 0.48, -1.03), Vector3(0.018, 0.018, 0.018), amber if i == 0 else soft_white)
-		bridge.text_at(Vector3(s * 2.02, 0.76, -1.025), "POWER BUS" if s < 0.0 else "ENV CONTROL", 24, Color("#d4d7cb"), 0.0014)
+		bridge.text_at(Vector3(s * 2.02, 0.76, -1.025), "ระบบไฟฟ้า" if s < 0.0 else "ควบคุมอากาศ", 24, Color("#d4d7cb"), 0.0014)
 		# Cream-colored service lockers below the side windows.
 		for z: float in [-0.6, 0.6]:
 			bridge.box_at(Vector3(s * 3.14, 0.52, z), Vector3(0.12, 0.65, 0.92), ivory)
@@ -56,7 +56,8 @@ func _ready() -> void:
 		display.position.z = 0.071
 		panel.add_child(display)
 		var label := Label3D.new()
-		label.text = "NAVIGATION" if side < 0.0 else "LIFE SUPPORT"
+		label.text = "ระบบนำทาง" if side < 0.0 else "ระบบยังชีพ"
+		label.font = preload("res://game/space_bridge/guide/NotoSansThai.ttf")
 		label.font_size = 36
 		label.pixel_size = 0.002
 		label.modulate = Color("#e1f1ed")
@@ -64,10 +65,17 @@ func _ready() -> void:
 		label.position = Vector3(0,0.153,0.08)
 		panel.add_child(label)
 		var data := Label3D.new()
-		data.text = "ORBITAL SURVEY" if side < 0.0 else "SYSTEM NOMINAL"
+		data.text = "สำรวจวงโคจร" if side < 0.0 else "ระบบปกติ"
+		data.font = preload("res://game/space_bridge/guide/NotoSansThai.ttf")
 		data.font_size = 27
 		data.pixel_size = 0.0016
 		data.modulate = Color("#a8d8ce")
 		data.outline_size = 0
 		data.position = Vector3(0,-0.15,0.08)
 		panel.add_child(data)
+	# Additional service-bay detailing, layered on the central console.
+	bridge.box_at(Vector3(0,0.61,-1.357),Vector3(1.38,0.60,0.055),surround)
+	bridge.box_at(Vector3(0,0.61,-1.321),Vector3(1.25,0.49,0.026),rubber)
+	for i in range(10):
+		bridge.box_at(Vector3(-0.49+i*0.109,0.53,-1.30),Vector3(0.075,0.16,0.020),steel)
+	bridge.text_at(Vector3(0,0.80,-1.30),"แผงบริการระบบยาน",24,Color("#cdd4cc"),0.0015)
