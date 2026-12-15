@@ -273,6 +273,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			KEY_SPACE: guide.default_action()
 			KEY_R: reset_session()
 			KEY_F2: guide.toggle_operator()
+			KEY_F3: guide.spectator.toggle()
 
 
 # Artificial locomotion only. Native headset/controller tracking stays untouched.

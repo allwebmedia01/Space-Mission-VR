@@ -33,6 +33,8 @@ jobs:
         run: godot --headless --editor --import
       - name: Mission regression test
         run: godot --headless --xr-mode off --path . --script tests/mission_smoke.gd
+      - name: Spectator HTTP regression
+        run: godot --headless --xr-mode off --path . --script tests/spectator_smoke.gd --quit-after 1200
       - name: Configure Android paths
         run: |
           mkdir -p "$HOME/.config/godot"

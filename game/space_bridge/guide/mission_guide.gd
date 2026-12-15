@@ -32,6 +32,8 @@ var destination_worlds: Node3D
 var finale: Node3D
 var immersion: Node3D
 var gallery: Node3D
+var flight_ui: Node3D
+var spectator: Node
 var operator_open := false
 var saved_choices: Array[String] = []
 var instrument_clock := 0.0
@@ -75,6 +77,12 @@ func _ready() -> void:
 	gallery = Node3D.new()
 	gallery.set_script(preload("res://game/space_bridge/guide/gallery.gd"))
 	add_child(gallery)
+	spectator = Node.new()
+	spectator.set_script(preload("res://game/space_bridge/guide/spectator.gd"))
+	add_child(spectator)
+	flight_ui = Node3D.new()
+	flight_ui.set_script(preload("res://game/space_bridge/guide/flight_ui.gd"))
+	add_child(flight_ui)
 	# Keep label fonts explicit so Thai works without Android system fonts.
 	for n in [arrow,arrow2,result_label]:
 		n.font = FONT
@@ -440,6 +448,8 @@ func tick(delta: float) -> void:
 	if arrow2.visible:
 		arrow2.position = mission.buttons[enabled[1]].position+Vector3(0,0.30+sin(pulse*2.5)*0.025,0.03)
 
+	flight_ui.tick(delta)
+
 func make_hazards() -> void:
 	hazards = Node3D.new()
 	add_child(hazards)
@@ -477,7 +487,7 @@ func toggle_operator() -> void:
 	immersion.music.stream_paused = true
 	immersion.engine.stream_paused = true
 	immersion.effects.stop()
-	set_choices("เล่นต่อ","เริ่มใหม่","เสียงประกอบ","")
+	set_choices("เล่นต่อ","เริ่มใหม่","เสียงประกอบ","จอ TV")
 	render_hud()
 
 func operator_action(index: int) -> void:
@@ -493,10 +503,16 @@ func operator_action(index: int) -> void:
 		2:
 			immersion.set_muted(not immersion.muted)
 			render_hud()
+		3:
+			spectator.toggle()
+			render_hud()
 
 func operator_tick() -> void:
+	arrow.hide()
+	arrow2.hide()
 	mission.heading.text = "โหมดเจ้าหน้าที่ / หยุดชั่วคราว"
-	mission.info.text = "เล่นต่อ | รีเซ็ต | เปิด/ปิดเสียงประกอบ"
+	mission.info.text = spectator.url if spectator.active else (spectator.failure if spectator.failure != "" else "เล่นต่อ / รีเซ็ต / เสียง / จอ TV")
 	mission.timer_label.text = "FPS %d (เป้าหมาย 72) | เสียง %s" % [Engine.get_frames_per_second(),"ปิด" if immersion.muted else "เปิด"]
 	for i in range(4):
 		mission.buttons[i].material_override = mission.selected_mat if enabled.has(i) else mission.hud_mat
+	flight_ui.tick(0.0)

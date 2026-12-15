@@ -1,4 +1,4 @@
-# Space Mission VR — guided prototype 0.15
+# Space Mission VR — guided prototype 0.16
 Standalone Meta Quest 3 / 3S orbital science game using Godot XR Template.
 ## Start and play
 - Put on the headset facing the cockpit. Press the glowing start button, or press a controller trigger.
@@ -28,3 +28,6 @@ After six main missions, unlock a narrated black hole illustration and interacti
 
 ## Exhibition and immersion (0.15)
 Refined cockpit materials and structural panels, instanced hardware, original synthesized ambient music and six additional audio assets (engine plus five event effects). Haptic requests on boot, warp, braking and mission events; physical feedback requires headset testing. Gallery includes two Webb images and NASA star panorama with credit. After comparing planets, choose the gallery, then final report. Left-controller menu action or F2 on desktop opens operator pause/resume/reset and soundtrack toggle, with engine FPS display. 72 Hz requested when supported; dynamic foveation retained, repeated box meshes cached, hidden star geometry removed, instrument displays updated at 10 Hz. This does not establish 72 FPS on Quest. Validate controller bindings, audio mix, thermal stability, frame timing and comfort on the headset.
+
+## Flight UI and spectator scoreboard (0.16)
+Six-segment mission progress, focus highlight, larger wrapped Thai labels and a cleaner console. To enable the optional LAN scoreboard, open the operator menu and select the fourth TV button (or F3 on desktop). Open the displayed http://IP:8080 URL in a browser on a TV connected to the same trusted Wi-Fi. It displays live mission, score, and progress, not headset video. GET only, no personal data, no remote commands, off by default. Toggle off when not needed. Android Quest INTERNET permission is required for LAN access; gameplay remains offline. Windows LAN and localhost HTTP tests passed; Quest networking and TV browser compatibility require device testing.

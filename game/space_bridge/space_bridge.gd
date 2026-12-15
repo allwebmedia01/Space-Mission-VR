@@ -193,7 +193,6 @@ func make_bridge() -> void:
 	box_at(Vector3(0,0.58,-1.8),Vector3(1.65,0.95,0.85),hull)
 	box_at(Vector3(0,1.05,-1.8),Vector3(1.62,0.035,0.78),trim)
 	box_at(Vector3(0,1.20,-1.95),Vector3(1.42,0.43,0.10),black,Vector3(-12,0,0))
-	text_at(Vector3(0,1.31,-1.885),"ภารกิจพิชิตจักรวาล",38,Color("#77e9ff"),0.0018)
 	status = text_at(Vector3(0,1.17,-1.85),"พร้อมออกเดินทาง",27,Color("#e2f6ff"),0.0017)
 	box_at(Vector3(0,1.095,-1.84),Vector3(1.12,0.025,0.025),trim)
 	gauge = box_at(Vector3(-0.55,1.095,-1.82),Vector3(1.1,0.027,0.025),cyan)
