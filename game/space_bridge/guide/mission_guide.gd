@@ -30,6 +30,11 @@ var hazards: Node3D
 var science: Node3D
 var destination_worlds: Node3D
 var finale: Node3D
+var immersion: Node3D
+var gallery: Node3D
+var operator_open := false
+var saved_choices: Array[String] = []
+var instrument_clock := 0.0
 var shutter_material: StandardMaterial3D
 
 func _ready() -> void:
@@ -64,6 +69,12 @@ func _ready() -> void:
 	finale.name = "Finale"
 	finale.set_script(preload("res://game/space_bridge/guide/finale.gd"))
 	add_child(finale)
+	immersion = Node3D.new()
+	immersion.set_script(preload("res://game/space_bridge/guide/immersion.gd"))
+	add_child(immersion)
+	gallery = Node3D.new()
+	gallery.set_script(preload("res://game/space_bridge/guide/gallery.gd"))
+	add_child(gallery)
 	# Keep label fonts explicit so Thai works without Android system fonts.
 	for n in [arrow,arrow2,result_label]:
 		n.font = FONT
@@ -93,6 +104,13 @@ func set_choices(a: String = "", b: String = "", c: String = "", d: String = "�
 
 func reset() -> void:
 	phase = "start"
+	operator_open = false
+	voice.stream_paused = false
+	immersion.music.stream_paused = false
+	immersion.engine.stream_paused = false
+	gallery.hide()
+	gallery.idx = 0
+	gallery.show_image()
 	finale.reset()
 	stage = 0
 	value = 0
@@ -116,11 +134,16 @@ func set_lighting(factor: float) -> void:
 		environment.ambient_light_energy = 0.45*factor
 
 func render_hud() -> void:
+	if operator_open:
+		operator_tick()
+		return
 	if not is_instance_valid(mission.heading):
 		return
 	mission.heading.text = "ภารกิจพิชิตจักรวาล" if phase in ["start","boot"] else "%d / 6  %s" % [mission.destination+1,NAMES[mission.destination]]
 	if phase in ["bonus","bonus_done"]:
 		mission.heading.text = "ภารกิจพิเศษ / หลุมดำ"
+	elif phase == "gallery":
+		mission.heading.text = "คลังภาพดาราศาสตร์"
 	elif phase == "compare":
 		mission.heading.text = "ห้องเรียนระบบสุริยะ"
 	elif phase == "end":
@@ -140,6 +163,8 @@ func render_hud() -> void:
 		bridge.status.text = "ภารกิจสำเร็จ +100"
 	elif phase in ["bonus","bonus_done"]:
 		bridge.status.text = "ศึกษาการบิดเบนแสง"
+	elif phase == "gallery":
+		bridge.status.text = "ภาพและข้อมูลดาราศาสตร์"
 	elif phase == "compare":
 		bridge.status.text = "เส้นผ่านศูนย์กลางเทียบโลก"
 	elif phase == "end":
@@ -203,6 +228,9 @@ func complete_mission() -> void:
 	speak("correct")
 
 func accept(index: int) -> void:
+	if operator_open:
+		operator_action(index)
+		return
 	if index == 3 and choices[3] != "":
 		mission.reset_session()
 		return
@@ -262,12 +290,25 @@ func accept(index: int) -> void:
 		finale.update_comparison()
 		prompt = "เลือกดูดาวทั้ง 8 ดวงและดวงจันทร์"
 		notice = "ขนาดโมเดลเทียบโลกตามเส้นผ่านศูนย์กลาง"
-		set_choices("ดาวถัดไป","","สรุปผล")
+		set_choices("ดาวถัดไป","","คลังภาพ")
 		speak("compare")
 		return
 	if phase == "compare":
 		if index == 0:
 			finale.step_comparison()
+		else:
+			phase = "gallery"
+			gallery.idx = 0
+			gallery.show_image()
+			prompt = "ชมภาพจริงจาก NASA และ James Webb"
+			notice = "เลือกภาพก่อนหน้า / ถัดไป หรือสรุปผล"
+			set_choices("ก่อนหน้า","ภาพถัดไป","สรุปผล")
+		return
+	if phase == "gallery":
+		if index == 0:
+			gallery.step(-1)
+		elif index == 1:
+			gallery.step(1)
 		else:
 			phase = "end"
 			prompt = "สำเร็จ! ส่งข้อมูลวิทยาศาสตร์กลับโลก"
@@ -366,9 +407,14 @@ func default_action() -> void:
 func tick(delta: float) -> void:
 	pulse += delta
 	science.pilot_input(mission.steering,delta)
-	science.update_instruments(delta)
+	instrument_clock += delta
+	if instrument_clock >= 0.1:
+		science.update_instruments(instrument_clock)
+		instrument_clock = 0.0
 	destination_worlds.tick(delta)
 	finale.tick(delta)
+	gallery.tick()
+	immersion.tick(delta)
 	update_hazards(delta)
 	if phase == "boot":
 		elapsed += delta
@@ -415,3 +461,42 @@ func update_hazards(delta: float) -> void:
 		hazards.position = Vector3(5.5 if stage==0 else -5.5,3.2,-16.0)
 		for piece in hazards.get_children():
 			piece.rotate_y(delta*0.18)
+
+func toggle_operator() -> void:
+	if operator_open:
+		operator_open = false
+		voice.stream_paused = false
+		immersion.music.stream_paused = false
+		immersion.engine.stream_paused = false
+		set_choices(saved_choices[0],saved_choices[1],saved_choices[2],saved_choices[3])
+		mission.idle = 0.0
+		return
+	operator_open = true
+	saved_choices = choices.duplicate()
+	voice.stream_paused = true
+	immersion.music.stream_paused = true
+	immersion.engine.stream_paused = true
+	immersion.effects.stop()
+	set_choices("เล่นต่อ","เริ่มใหม่","เสียงประกอบ","")
+	render_hud()
+
+func operator_action(index: int) -> void:
+	match index:
+		0:
+			toggle_operator()
+		1:
+			operator_open = false
+			voice.stream_paused = false
+			immersion.music.stream_paused = false
+			immersion.engine.stream_paused = false
+			mission.reset_session()
+		2:
+			immersion.set_muted(not immersion.muted)
+			render_hud()
+
+func operator_tick() -> void:
+	mission.heading.text = "โหมดเจ้าหน้าที่ / หยุดชั่วคราว"
+	mission.info.text = "เล่นต่อ | รีเซ็ต | เปิด/ปิดเสียงประกอบ"
+	mission.timer_label.text = "FPS %d (เป้าหมาย 72) | เสียง %s" % [Engine.get_frames_per_second(),"ปิด" if immersion.muted else "เปิด"]
+	for i in range(4):
+		mission.buttons[i].material_override = mission.selected_mat if enabled.has(i) else mission.hud_mat

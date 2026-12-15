@@ -15,11 +15,11 @@ var mission: Node3D
 
 func _ready() -> void:
 	hull = material(Color("#394342"), 0.30)
-	hull.roughness = 0.83
+	hull.roughness = 0.68
 	trim = material(Color("#838787"), 0.48)
-	trim.roughness = 0.69
+	trim.roughness = 0.56
 	black = material(Color("#0c1522"), 0.25)
-	cyan = material(Color("#4ce6ff"), 0.0, true)
+	cyan = material(Color("#3ab8c6"), 0.0, true)
 	amber = material(Color("#ffad55"), 0.0, true)
 	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY
@@ -56,6 +56,9 @@ func _ready() -> void:
 	finish.name = "CockpitFinish"
 	finish.set_script(preload("res://game/space_bridge/cockpit_finish.gd"))
 	add_child(finish)
+	var premium := Node3D.new()
+	premium.set_script(preload("res://game/space_bridge/premium_cockpit.gd"))
+	add_child(premium)
 	var origin := get_parent().get_node("XROrigin3D")
 	for hand_name in ["LeftHand", "RightHand"]:
 		var controller := origin.get_node(hand_name) as XRController3D
@@ -70,14 +73,20 @@ func material(color: Color, metal: float = 0.0, glow: bool = false) -> StandardM
 		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	return m
 
+var cached_boxes: Dictionary = {}
+
 func box_at(pos: Vector3, size: Vector3, mat: Material, angle: Vector3 = Vector3.ZERO) -> MeshInstance3D:
 	var obj := MeshInstance3D.new()
-	var mesh := BoxMesh.new()
-	mesh.size = size
-	if (mat == hull or mat == trim or mat == black) and minf(size.x,minf(size.y,size.z)) >= 0.10:
-		obj.mesh = rounded_hull_box(size)
-	else:
-		obj.mesh = mesh
+	var rounded := (mat == hull or mat == trim or mat == black) and minf(size.x,minf(size.y,size.z)) >= 0.10
+	var key := str(size)+str(rounded)
+	if not cached_boxes.has(key):
+		if rounded:
+			cached_boxes[key] = rounded_hull_box(size)
+		else:
+			var mesh := BoxMesh.new()
+			mesh.size = size
+			cached_boxes[key] = mesh
+	obj.mesh = cached_boxes[key]
 	obj.material_override = mat
 	obj.position = pos
 	obj.rotation_degrees = angle
@@ -126,26 +135,6 @@ func text_at(pos: Vector3, words: String, font: int, tint: Color, pixel: float =
 	return label
 
 func make_space() -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 421
-	var stars := MultiMesh.new()
-	var star_mesh := SphereMesh.new()
-	star_mesh.radius = 1.0
-	star_mesh.height = 2.0
-	star_mesh.radial_segments = 4
-	star_mesh.rings = 2
-	star_mesh.material = material(Color("#d9e9ff"), 0.0, true)
-	stars.transform_format = MultiMesh.TRANSFORM_3D
-	stars.mesh = star_mesh
-	stars.instance_count = 1300
-	for i in range(stars.instance_count):
-		var v := Vector3(rng.randfn(),rng.randfn(),rng.randfn()).normalized() * 220.0
-		var s := rng.randf_range(0.08,0.35)
-		stars.set_instance_transform(i, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE*s),v))
-	var star_field := MultiMeshInstance3D.new()
-	star_field.multimesh = stars
-	add_child(star_field)
-	star_field.hide() # Use the real NASA star panorama instead of random stars.
 	var globe := SphereMesh.new()
 	globe.radius = 23.0
 	globe.height = 46.0

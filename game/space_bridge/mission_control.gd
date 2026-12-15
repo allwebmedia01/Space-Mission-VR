@@ -236,7 +236,7 @@ func controller_action(action: StringName, controller: XRController3D) -> void:
 			else:
 				guide.default_action()
 		&"menu_button":
-			reset_session()
+			guide.toggle_operator()
 		&"grip_click":
 			if controller == right and controller.global_position.distance_to(lever.global_position+Vector3(0,0.25,0)) < 0.36:
 				gripping = true
@@ -272,6 +272,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			KEY_4: guide.accept(3)
 			KEY_SPACE: guide.default_action()
 			KEY_R: reset_session()
+			KEY_F2: guide.toggle_operator()
 
 
 # Artificial locomotion only. Native headset/controller tracking stays untouched.
@@ -315,6 +316,11 @@ func walk_input() -> Vector2:
 
 
 func tick(delta: float) -> void:
+	if guide.operator_open:
+		guide.operator_tick()
+		update_pointers()
+		check_hands()
+		return
 	update_limited_walk(walk_input(),delta)
 	idle += delta
 	if idle > 90.0:

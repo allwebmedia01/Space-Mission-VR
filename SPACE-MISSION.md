@@ -1,4 +1,4 @@
-# Space Mission VR — guided prototype 0.14
+# Space Mission VR — guided prototype 0.15
 Standalone Meta Quest 3 / 3S orbital science game using Godot XR Template.
 ## Start and play
 - Put on the headset facing the cockpit. Press the glowing start button, or press a controller trigger.
@@ -25,3 +25,6 @@ Saturn has 320 instanced illustrative ring particles. Lunar descent has procedur
 
 ## Finale (0.14)
 After six main missions, unlock a narrated black hole illustration and interactive lensing lesson, then compare the eight planets and Moon with Earth using NASA diameter, gravity and distance figures. Final score remains 600. Added three offline Thai voice clips (16 total). No simulated camera motion. Black hole shader is schematic rather than a physical ray-tracing calculation.
+
+## Exhibition and immersion (0.15)
+Refined cockpit materials and structural panels, instanced hardware, original synthesized ambient music and six additional audio assets (engine plus five event effects). Haptic requests on boot, warp, braking and mission events; physical feedback requires headset testing. Gallery includes two Webb images and NASA star panorama with credit. After comparing planets, choose the gallery, then final report. Left-controller menu action or F2 on desktop opens operator pause/resume/reset and soundtrack toggle, with engine FPS display. 72 Hz requested when supported; dynamic foveation retained, repeated box meshes cached, hidden star geometry removed, instrument displays updated at 10 Hz. This does not establish 72 FPS on Quest. Validate controller bindings, audio mix, thermal stability, frame timing and comfort on the headset.

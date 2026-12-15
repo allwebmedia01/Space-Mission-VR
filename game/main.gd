@@ -31,6 +31,12 @@ func _on_scene_loaded(_scene : XRToolsSceneBase, _user_data : Variant) -> void:
 
 # This method is called when the player starts the VR experience
 func _on_xr_started() -> void:
+	var xr := XRServer.find_interface("OpenXR") as OpenXRInterface
+	if xr != null and xr.is_initialized():
+		for rate in xr.get_available_display_refresh_rates():
+			if is_equal_approx(rate,72.0):
+				xr.set_display_refresh_rate(72.0)
+				break
 	# Resume the game
 	get_tree().paused = false
 

@@ -118,6 +118,61 @@ func run_test() -> void:
 	guide.accept(2)
 	print("PASS black hole lesson and nine-body proportional comparison")
 
+	if guide.phase != "gallery":
+		push_error("Gallery missing")
+		quit(1)
+		return
+	guide.gallery.tick()
+	if not guide.gallery.visible or guide.gallery.idx != 0:
+		push_error("Gallery not visible")
+		quit(1)
+		return
+	for i in range(3):
+		if guide.gallery.image_mat.albedo_texture == null or guide.gallery.idx != i:
+			push_error("Gallery image missing")
+			quit(1)
+			return
+		guide.accept(1)
+	guide.accept(0)
+	if guide.gallery.idx != 2:
+		push_error("Gallery previous failed")
+		quit(1)
+		return
+	guide.toggle_operator()
+	var preserved_score: int = mission.score
+	var preserved_idle: float = mission.idle
+	mission.tick(100.0)
+	if not guide.operator_open or mission.score != preserved_score or mission.idle != preserved_idle or guide.phase != "gallery":
+		push_error("Operator pause failed")
+		quit(1)
+		return
+	guide.accept(2)
+	if not guide.immersion.muted:
+		push_error("Operator mute failed")
+		quit(1)
+		return
+	guide.accept(2)
+	guide.accept(0)
+	if guide.operator_open or guide.enabled != [0,1,2]:
+		push_error("Operator resume failed")
+		quit(1)
+		return
+	guide.accept(2)
+	print("PASS gallery navigation and staff pause/resume/mute")
+	for id in ["ambient","engine","startup","warp","brake","success","alert"]:
+		var wav := load("res://game/space_bridge/guide/audio/"+id+".wav") as AudioStream
+		if wav == null or wav.get_length() <= 0.0:
+			push_error("Missing sound "+id)
+			quit(1)
+			return
+	var count: int = guide.immersion.events
+	guide.immersion.event("brake",0.25,0.2)
+	if guide.immersion.events != count+1:
+		push_error("Sound event dispatch failed")
+		quit(1)
+		return
+	print("PASS seven audio assets and event dispatch")
+
 	if guide.phase != "end" or mission.score != 600:
 		push_error("End report invalid")
 		quit(1)
@@ -139,6 +194,13 @@ func run_test() -> void:
 		quit(1)
 		return
 	print("PASS replay, auto reset, attract mode")
+	guide.toggle_operator()
+	guide.accept(1)
+	if guide.operator_open or guide.phase != "start" or mission.score != 0:
+		push_error("Operator reset failed")
+		quit(1)
+		return
+	print("PASS operator reset")
 
 	# Exercise real analog inputs rather than the accessible button alternatives.
 	guide.default_action()

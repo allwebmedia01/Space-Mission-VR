@@ -64,7 +64,7 @@ func _ready() -> void:
 	engine_audio.volume_db = -24.0
 	engine_audio.position = Vector3(0,0,2.6)
 	add_child(engine_audio)
-	engine_audio.play()
+	# Engine sound is managed by the immersion director.
 	scan_audio = AudioStreamPlayer.new()
 	scan_audio.volume_db = -13.0
 	add_child(scan_audio)
@@ -114,9 +114,7 @@ func _process(_delta: float) -> void:
 		return
 	var active: bool = bridge.scanning
 	var complete: bool = bridge.completed
-	if (active and not previous_scan) or (complete and not previous_complete):
-		scan_audio.stream = tone(false)
-		scan_audio.play()
+	# Event audio is handled by the immersion director.
 	indicator.visible = active or complete
 	previous_scan = active
 	previous_complete = complete
