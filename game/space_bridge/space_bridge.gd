@@ -14,8 +14,10 @@ var completed := false
 var mission: Node3D
 
 func _ready() -> void:
-	hull = material(Color("#283747"), 0.65)
-	trim = material(Color("#627387"), 0.75)
+	hull = material(Color("#394342"), 0.30)
+	hull.roughness = 0.83
+	trim = material(Color("#838787"), 0.48)
+	trim.roughness = 0.69
 	black = material(Color("#0c1522"), 0.25)
 	cyan = material(Color("#4ce6ff"), 0.0, true)
 	amber = material(Color("#ffad55"), 0.0, true)
@@ -29,14 +31,14 @@ func _ready() -> void:
 	env.background_color = Color("#02040e")
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color("#a1badf")
-	env.ambient_light_energy = 0.65
+	env.ambient_light_energy = 0.45
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
 	var light := DirectionalLight3D.new()
 	light.rotation_degrees = Vector3(-35, -40, 0)
 	light.light_color = Color("#d5e6ff")
-	light.light_energy = 1.1
+	light.light_energy = 1.2
 	add_child(light)
 	make_space()
 	make_bridge()
@@ -50,6 +52,10 @@ func _ready() -> void:
 	art.name = "ArtProps"
 	art.set_script(preload("res://game/space_bridge/art_props.gd"))
 	add_child(art)
+	var finish := Node3D.new()
+	finish.name = "CockpitFinish"
+	finish.set_script(preload("res://game/space_bridge/cockpit_finish.gd"))
+	add_child(finish)
 	var origin := get_parent().get_node("XROrigin3D")
 	for hand_name in ["LeftHand", "RightHand"]:
 		var controller := origin.get_node(hand_name) as XRController3D
@@ -121,6 +127,8 @@ func make_space() -> void:
 	var sm := ShaderMaterial.new()
 	sm.shader = preload("res://game/space_bridge/gas_giant.gdshader")
 	sm.set_shader_parameter("planet_map", preload("res://game/space_bridge/textures/2k_saturn.jpg"))
+	sm.set_shader_parameter("earth_clouds", preload("res://game/space_bridge/textures/2k_earth_clouds.jpg"))
+	sm.set_shader_parameter("earth_night", preload("res://game/space_bridge/textures/2k_earth_nightmap.jpg"))
 	planet.material_override = sm
 	planet.position = Vector3(9,7,-75)
 	planet.rotation_degrees.z = -20
@@ -152,8 +160,8 @@ func make_bridge() -> void:
 		for z in [-2.7,0.2,2.9]:
 			beam(Vector3(side*3.35,0.95,z),Vector3(side*3.35,3.15,z+0.45),0.16,trim)
 		beam(Vector3(side*3.35,1.0,-3.3),Vector3(side*2.6,3.2,-3.3),0.17,trim)
-		box_at(Vector3(side*2.9,0.06,-0.2),Vector3(0.025,0.025,6.1),cyan)
-		box_at(Vector3(side*2.9,3.29,0.4),Vector3(0.035,0.035,5.8),cyan)
+		box_at(Vector3(side*2.9,0.06,-0.2),Vector3(0.025,0.025,6.1),trim)
+		box_at(Vector3(side*2.9,3.29,0.4),Vector3(0.035,0.035,5.8),trim)
 		box_at(Vector3(side*1.75,0.8,-1.7),Vector3(1.15,0.4,1.2),hull)
 		box_at(Vector3(side*1.75,1.02,-1.7),Vector3(1.06,0.035,1.08),black)
 		for n in range(6):
@@ -162,8 +170,8 @@ func make_bridge() -> void:
 			box_at(Vector3(side*2.1,0.15,n*0.8-1.0),Vector3(0.18,0.025,0.4),trim)
 	box_at(Vector3(0,0.48,-3.35),Vector3(6.8,0.95,0.38),hull)
 	box_at(Vector3(0,3.24,-3.35),Vector3(5.5,0.2,0.38),trim)
-	box_at(Vector3(0,0.94,-3.12),Vector3(6.55,0.035,0.06),cyan)
-	box_at(Vector3(0,3.08,-3.12),Vector3(5.3,0.035,0.06),cyan)
+	box_at(Vector3(0,0.94,-3.12),Vector3(6.55,0.035,0.06),trim)
+	box_at(Vector3(0,3.08,-3.12),Vector3(5.3,0.035,0.06),trim)
 	box_at(Vector3(0,0.58,-1.8),Vector3(1.65,0.95,0.85),hull)
 	box_at(Vector3(0,1.05,-1.8),Vector3(1.62,0.035,0.78),trim)
 	box_at(Vector3(0,1.20,-1.95),Vector3(1.42,0.43,0.10),black,Vector3(-12,0,0))

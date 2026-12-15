@@ -50,9 +50,9 @@ func _ready() -> void:
 	hud_mat = bridge.material(Color("#16445c"),0.0,true)
 	selected_mat = bridge.material(Color("#4ee6ff"),0.0,true)
 	bridge.box_at(Vector3(0,2.89,-3.16),Vector3(2.0,0.38,0.06),bridge.black)
-	bridge.box_at(Vector3(0,1.62,-1.96),Vector3(1.33,0.16,0.055),bridge.black)
+	bridge.box_at(Vector3(0,1.46,-1.96),Vector3(1.33,0.16,0.055),bridge.black)
 	heading = bridge.text_at(Vector3(0,3.00,-3.11),"",34,Color("#b1e9ff"),0.003)
-	nav = bridge.text_at(Vector3(0,1.62,-1.89),"",31,Color("#8cecff"),0.0018)
+	nav = bridge.text_at(Vector3(0,1.46,-1.89),"",31,Color("#8cecff"),0.0018)
 	info = bridge.text_at(Vector3(0,2.88,-3.11),"",26,Color("#b1e9ff"),0.0022)
 	timer_label = bridge.text_at(Vector3(0,2.76,-3.11),"",22,Color("#ffc16d"),0.0022)
 	for i in range(4):
@@ -116,7 +116,7 @@ func update_hud() -> void:
 	heading.text = "MISSION %02d  /  %s" % [destination+1,NAMES[destination]]
 	nav.text = "TARGET: %s   |   SCORE %03d" % [NAMES[selected],score]
 	info.text = FACTS[destination]
-	timer_label.text = "A: NEXT  |  B: WARP  |  TRIGGER: SCAN"
+	timer_label.text = "A: NEXT | B: WARP | TRIGGER: SCAN"
 	if visited.size() == NAMES.size():
 		timer_label.text = "ALL SIX SURVEYS COMPLETE  /  RESET TO REPLAY"
 
@@ -170,6 +170,7 @@ func reset_session() -> void:
 func apply_destination() -> void:
 	var sm := bridge.planet.material_override as ShaderMaterial
 	sm.set_shader_parameter("planet_map",MAPS[destination])
+	sm.set_shader_parameter("destination",destination)
 	ring.visible = destination == 0
 	bridge.planet.scale = Vector3.ONE * (0.55 if destination == 2 else 1.0)
 	bridge.planet.show()
