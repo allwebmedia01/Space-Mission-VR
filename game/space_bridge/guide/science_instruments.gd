@@ -115,7 +115,7 @@ func update_instruments(delta: float) -> void:
 			data_label.text = "ความเร็ว %d | ปลอดภัย ≤ 30" % val
 			meter(0,float(val)/90.0,"ความเร็ว")
 			meter(1,pilot_charge,"แรงเบรก")
-			target.position = Vector3(0,-1.5,-20)
+			target.position = Vector3(-6,0.25,-20)
 			target_ring.material_override = bright if val<=30 else gold
 		3:
 			title_label.text = "เครื่องสำรวจน้ำแข็ง"
@@ -124,7 +124,7 @@ func update_instruments(delta: float) -> void:
 			meter(1,0.18 if (val&2)!=0 else 0.0,"ศูนย์สูตร")
 		4:
 			title_label.text = "ระบบรักษาเสถียรภาพ"
-			data_label.text = "เอียงจอยขวาสวนสัญญาณ"
+			data_label.text = "แก้สัญญาณจำลองด้วยจอยขวา"
 			meter(0,pilot_charge,"ปรับแก้")
 			meter(1,float(stage)/3.0,"เสถียร")
 			target.position = Vector3(-4.0 if stage%2==0 else 4.0,3,-23)

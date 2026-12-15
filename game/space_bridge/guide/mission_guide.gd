@@ -28,6 +28,7 @@ var result_label: Label3D
 var result_back: MeshInstance3D
 var hazards: Node3D
 var science: Node3D
+var destination_worlds: Node3D
 var shutter_material: StandardMaterial3D
 
 func _ready() -> void:
@@ -54,6 +55,10 @@ func _ready() -> void:
 	science.name = "ScienceInstruments"
 	science.set_script(preload("res://game/space_bridge/guide/science_instruments.gd"))
 	add_child(science)
+	destination_worlds = Node3D.new()
+	destination_worlds.name = "DestinationWorlds"
+	destination_worlds.set_script(preload("res://game/space_bridge/guide/destination_worlds.gd"))
+	add_child(destination_worlds)
 	# Keep label fonts explicit so Thai works without Android system fonts.
 	for n in [arrow,arrow2,result_label]:
 		n.font = FONT
@@ -309,6 +314,7 @@ func tick(delta: float) -> void:
 	pulse += delta
 	science.pilot_input(mission.steering,delta)
 	science.update_instruments(delta)
+	destination_worlds.tick(delta)
 	update_hazards(delta)
 	if phase == "boot":
 		elapsed += delta

@@ -1,4 +1,4 @@
-# Space Mission VR — guided prototype 0.12
+# Space Mission VR — guided prototype 0.13
 Standalone Meta Quest 3 / 3S orbital science game using Godot XR Template.
 ## Start and play
 - Put on the headset facing the cockpit. Press the glowing start button, or press a controller trigger.
@@ -19,3 +19,6 @@ Preview images are desktop renders. Device acceptance testing, stereo rendering,
 
 ## Science instruments (0.12)
 Mission-specific live instrument panels, illustrative data bars and spatial reticles. Earth: hold right stick left/right to avoid debris; Moon: pull right stick down to reduce simulated speed, release between steps; Jupiter: hold right stick in indicated direction and release before next correction. Button alternatives remain. Final rank reflects retry count. NASA 4K star panorama replaces random stars. Scientific sources and simulation boundaries: game/space_bridge/guide/SCIENCE-REFERENCES.md.
+
+## Destination environments (0.13)
+Saturn has 320 instanced illustrative ring particles. Lunar descent has procedural terrain, impact craters, landing target and Earth visible in the sky. Mars has two illustrative scan markers and beams. Jupiter uses animated schematic storm markers. Neptune uses communication wave visualization. Earth retains the ISS and debris activity. These vignettes are not geographic or physical reconstructions. Camera tracking stays unchanged; world motion is limited.

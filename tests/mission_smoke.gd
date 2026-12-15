@@ -38,6 +38,19 @@ func run_test() -> void:
 			push_error("Mission stage invalid")
 			quit(1)
 			return
+		guide.destination_worlds.tick(0.0)
+		for j in range(6):
+			if guide.destination_worlds.worlds[j].visible != (j==i):
+				push_error("Destination visibility mismatch")
+				quit(1)
+				return
+		if i==2:
+			var lunar_shader := bridge.planet.material_override as ShaderMaterial
+			if lunar_shader.get_shader_parameter("destination") != 1:
+				push_error("Lunar scene must show Earth instead of a duplicate Moon")
+				quit(1)
+				return
+
 		if i == 0 or i == 1 or i == 2 or i == 4:
 			var old_stage: int = guide.stage
 			var old_value: int = guide.value
