@@ -1,4 +1,4 @@
-# Space Mission VR — guided prototype 0.11
+# Space Mission VR — guided prototype 0.12
 Standalone Meta Quest 3 / 3S orbital science game using Godot XR Template.
 ## Start and play
 - Put on the headset facing the cockpit. Press the glowing start button, or press a controller trigger.
@@ -16,3 +16,6 @@ Kenney and KayKit CC0, NASA spacecraft, Webb imagery, Solar System Scope texture
 ## Build / test
 GitHub Actions > Build Quest APK. After success download artifact and sideload with adb install -r Space-Mission-VR.apk. Run local test: godot --headless --xr-mode off --path . --script tests/mission_smoke.gd
 Preview images are desktop renders. Device acceptance testing, stereo rendering, comfort, tracking, hand interactions and FPS on Quest are still required.
+
+## Science instruments (0.12)
+Mission-specific live instrument panels, illustrative data bars and spatial reticles. Earth: hold right stick left/right to avoid debris; Moon: pull right stick down to reduce simulated speed, release between steps; Jupiter: hold right stick in indicated direction and release before next correction. Button alternatives remain. Final rank reflects retry count. NASA 4K star panorama replaces random stars. Scientific sources and simulation boundaries: game/space_bridge/guide/SCIENCE-REFERENCES.md.

@@ -83,6 +83,64 @@ func run_test() -> void:
 		return
 	print("PASS replay, auto reset, attract mode")
 
+	# Exercise real analog inputs rather than the accessible button alternatives.
+	guide.default_action()
+	mission.tick(4.1)
+	guide.accept(0)
+	guide.accept(2)
+	guide.accept(2)
+	mission.tick(3.2)
+	var science: Node3D = guide.science
+	# Wrong direction cannot complete the dodge.
+	science.pilot_input(Vector2.ZERO,0.1)
+	for j in range(10):
+		science.pilot_input(Vector2(1,0),0.1)
+	if guide.stage != 0:
+		push_error("Wrong analog direction accepted")
+		quit(1)
+		return
+	for j in range(10):
+		science.pilot_input(Vector2(-1,0),0.1)
+	if guide.stage != 1:
+		push_error("Earth analog dodge failed")
+		quit(1)
+		return
+	science.pilot_input(Vector2.ZERO,0.1)
+	for j in range(10):
+		science.pilot_input(Vector2(1,0),0.1)
+	if guide.phase != "success":
+		push_error("Second Earth analog dodge failed")
+		quit(1)
+		return
+	guide.accept(2)
+	mission.tick(3.2)
+	for k in range(2):
+		science.pilot_input(Vector2.ZERO,0.1)
+		for j in range(10):
+			science.pilot_input(Vector2(0,-1),0.1)
+	if guide.value != 30:
+		push_error("Analog brake failed")
+		quit(1)
+		return
+	guide.accept(1)
+	guide.accept(2)
+	mission.tick(3.2)
+	guide.accept(0)
+	guide.accept(1)
+	guide.accept(0)
+	guide.accept(2)
+	mission.tick(3.2)
+	for k in range(3):
+		science.pilot_input(Vector2.ZERO,0.1)
+		for j in range(10):
+			science.pilot_input(Vector2(1 if k%2==0 else -1,0),0.1)
+	if guide.phase != "success" or mission.score != 500:
+		push_error("Analog stabilization failed")
+		quit(1)
+		return
+	print("PASS analog dodge, braking and stabilization")
+	mission.reset_session()
+
 	# Locomotion: bound the virtual rig to a 0.45 m disk, preserve vertical
 	# position and orientation, and leave the native headset pose alone.
 	var rig: XROrigin3D = mission.origin

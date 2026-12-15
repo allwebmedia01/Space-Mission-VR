@@ -24,7 +24,7 @@ func _ready() -> void:
 	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY
 	var panorama := PanoramaSkyMaterial.new()
-	panorama.panorama = preload("res://game/space_bridge/textures/2k_stars_milky_way.jpg")
+	panorama.panorama = preload("res://game/space_bridge/astronomy/NASA-DeepStarMap-4k.jpg")
 	var sky := Sky.new()
 	sky.sky_material = panorama
 	env.sky = sky
@@ -145,6 +145,7 @@ func make_space() -> void:
 	var star_field := MultiMeshInstance3D.new()
 	star_field.multimesh = stars
 	add_child(star_field)
+	star_field.hide() # Use the real NASA star panorama instead of random stars.
 	var globe := SphereMesh.new()
 	globe.radius = 23.0
 	globe.height = 46.0

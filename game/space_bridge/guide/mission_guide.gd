@@ -27,6 +27,7 @@ var notice := ""
 var result_label: Label3D
 var result_back: MeshInstance3D
 var hazards: Node3D
+var science: Node3D
 var shutter_material: StandardMaterial3D
 
 func _ready() -> void:
@@ -49,6 +50,10 @@ func _ready() -> void:
 	result_back = bridge.box_at(Vector3(0,1.97,-2.38),Vector3(1.7,0.40,0.065),bridge.black)
 	result_label = bridge.text_at(Vector3(0,1.97,-2.33),"",38,Color("#ffd873"),0.003)
 	make_hazards()
+	science = Node3D.new()
+	science.name = "ScienceInstruments"
+	science.set_script(preload("res://game/space_bridge/guide/science_instruments.gd"))
+	add_child(science)
 	# Keep label fonts explicit so Thai works without Android system fonts.
 	for n in [arrow,arrow2,result_label]:
 		n.font = FONT
@@ -119,7 +124,7 @@ func render_hud() -> void:
 	elif phase == "end":
 		bridge.status.text = "สำรวจครบทั้ง 6 จุดหมาย"
 	result_back.visible = phase == "end"
-	result_label.text = "นักสำรวจจักรวาล\n600 / 600 คะแนน" if phase == "end" else ""
+	result_label.text = ("นักสำรวจดาวทอง" if mistakes == 0 else ("นักสำรวจดาวเงิน" if mistakes <= 3 else "นักสำรวจผู้มุ่งมั่น")) + "\n600 / 600 คะแนน" if phase == "end" else ""
 
 func active_mission() -> void:
 	phase = "active"
@@ -138,7 +143,7 @@ func active_mission() -> void:
 			prompt = "วงแหวนดาวเสาร์ประกอบด้วยอะไร?"
 			set_choices("น้ำแข็ง / หิน","แก๊สล้วน","")
 		1:
-			prompt = "ขยะอวกาศด้านขวา! เลือกทิศทางหลบ"
+			prompt = "ขยะด้านขวา! โยกจอยขวาไปซ้ายหรือเลือกหลบซ้าย"
 			set_choices("หลบซ้าย","หลบขวา","")
 		2:
 			value = 90
@@ -147,14 +152,15 @@ func active_mission() -> void:
 			prompt = "สแกนขั้วดาวและเส้นศูนย์สูตรให้ครบ"
 			set_choices("ขั้วดาว","เส้นศูนย์สูตร","")
 		4:
-			prompt = "ยานเอียงซ้าย! ปรับระบบไปทางขวา"
+			prompt = "ยานเอียงซ้าย! โยกจอยขวาไปขวา"
 			set_choices("ปรับซ้าย","ปรับขวา","")
 		5:
 			prompt = "จัดพลังงาน 2 หน่วย: เครื่องมือและสื่อสาร"
 			set_choices("เครื่องมือ","สื่อสาร","")
 
 func moon_prompt() -> void:
-	prompt = "ความเร็วจำลอง %d  |  ลงจอดเมื่อไม่เกิน 30" % value
+	notice = "ดึงจอยขวาลง หรือกดลดความเร็ว"
+	prompt = "ความเร็ว %d | ลงจอดเมื่อไม่เกิน 30" % value
 	set_choices("ลดความเร็ว","ลงจอด","")
 
 func wrong() -> void:
@@ -236,7 +242,7 @@ func accept(index: int) -> void:
 				complete_mission()
 			else:
 				prompt = "พบขยะด้านซ้าย! หลบอีกด้าน"
-				notice = "สัญญาณเตือนจากเรดาร์"
+				notice = "โยกจอยขวา หรือเลือกปุ่มหลบ"
 				set_choices("หลบซ้าย","หลบขวา","")
 				speak("alert")
 		2:
@@ -301,6 +307,8 @@ func default_action() -> void:
 
 func tick(delta: float) -> void:
 	pulse += delta
+	science.pilot_input(mission.steering,delta)
+	science.update_instruments(delta)
 	update_hazards(delta)
 	if phase == "boot":
 		elapsed += delta

@@ -58,7 +58,7 @@ func _ready() -> void:
 	indicator = bridge.box_at(Vector3(0,1.46,-1.89),Vector3(0.06,0.018,0.035),ice)
 	bridge.text_at(Vector3(0,0.23,-2.98),"PLANET TEXTURES: SOLAR SYSTEM SCOPE  /  CC BY 4.0",18,Color("#8aa0b5"),0.0018)
 	astronomy_panel(Vector3(-2.72, 2.12, -2.9), Vector2(0.98, 0.567), preload("res://game/space_bridge/astronomy/Webb-Cosmic-Cliffs.jpg"), "หน้าผาจักรวาล / คารินา", "NASA, ESA, CSA, and STScI")
-	astronomy_panel(Vector3(2.72, 2.12, -2.9), Vector2(0.72, 0.72), preload("res://game/space_bridge/astronomy/Webb-Pillars-of-Creation.jpg"), "เสาหลักแห่งการก่อกำเนิด", "NASA, ESA, CSA, STScI\nJ. DePasquale, A. Koekemoer, A. Pagan (STScI)")
+	astronomy_panel(Vector3(2.85, 2.77, -2.9), Vector2(0.46, 0.46), preload("res://game/space_bridge/astronomy/Webb-Pillars-of-Creation.jpg"), "เสาหลักแห่งการก่อกำเนิด", "NASA, ESA, CSA, STScI\nJ. DePasquale, A. Koekemoer, A. Pagan (STScI)")
 	engine_audio = AudioStreamPlayer3D.new()
 	engine_audio.stream = tone(true)
 	engine_audio.volume_db = -24.0
