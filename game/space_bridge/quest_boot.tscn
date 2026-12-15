@@ -1,0 +1,7 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://game/space_bridge/space_bridge.tscn" id="1"]
+[ext_resource type="Script" path="res://game/space_bridge/quest_boot.gd" id="2"]
+
+[node name="QuestBoot" instance=ExtResource("1")]
+script = ExtResource("2")

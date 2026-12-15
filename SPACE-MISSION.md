@@ -1,4 +1,4 @@
-# Space Mission VR — guided prototype 0.17
+# Space Mission VR — guided prototype 0.18
 Standalone Meta Quest 3 / 3S orbital science game using Godot XR Template.
 ## Start and play
 - Put on the headset facing the cockpit. Press the glowing start button, or press a controller trigger.
@@ -34,3 +34,6 @@ Six-segment mission progress, focus highlight, larger wrapped Thai labels and a 
 
 ## Expanded modes (0.17)
 Start menu: free exploration, gravity lab, story, solar lesson. Trigger without pointing starts story; choose the other modes with the controller ray. Free exploration covers Sun, eight planets and Moon. Gravity lab compares a 2 m idealized fall on Earth, Moon and Mars. Solar lesson illustrates fusion and a simulated response to solar storm conditions. New modes do not change the 600-point story score. Three new Thai clips. See MASTER-PLAN.md for pending scope.
+
+## Quest startup compatibility (0.18)
+Use a direct cockpit boot scene instead of legacy demo staging. Explicitly initialize OpenXR and enable the XR viewport, log startup milestones, use path-based autoloads, temporarily disable optional hand tracking and passthrough for launch troubleshooting (controllers retained). CI enables the vendor editor plugin if present and validates Quest 3S manifest, arm64 native library and APK signature. Windows/headless regression tests do not establish physical headset startup. For a crash, connect authorized USB debugging and collect adb logcat before further changes. Existing story, modes, audio and LAN scoreboard remain.

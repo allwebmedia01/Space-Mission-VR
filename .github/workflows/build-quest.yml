@@ -29,8 +29,17 @@ jobs:
           unzip -q /tmp/vendors.zip -d /tmp/xr-vendors
           mkdir -p addons
           cp -a /tmp/xr-vendors/asset/addons/godotopenxrvendors addons/
+          if [ -f addons/godotopenxrvendors/plugin.cfg ]; then
+            sed -i 's@enabled=PackedStringArray("res://addons/godot-xr-tools/plugin.cfg")@enabled=PackedStringArray("res://addons/godot-xr-tools/plugin.cfg", "res://addons/godotopenxrvendors/plugin.cfg")@' project.godot
+          fi
       - name: Import project
         run: godot --headless --editor --import
+      - name: Standalone startup smoke test
+        run: |
+          set -o pipefail
+          godot --headless --xr-mode off --path . --quit-after 120 2>&1 | tee /tmp/startup.log
+          grep -q "SPACE_BOOT: cockpit ready" /tmp/startup.log
+          ! grep -E "SCRIPT ERROR|Parse Error" /tmp/startup.log
       - name: Mission regression test
         run: godot --headless --xr-mode off --path . --script tests/mission_smoke.gd
       - name: Extra modes regression
@@ -54,6 +63,19 @@ jobs:
           mkdir -p build/android-quest
           godot --headless --install-android-build-template --export-debug 'Android Quest' build/android-quest/Space-Mission-VR.apk
           test -s build/android-quest/Space-Mission-VR.apk
+      - name: Verify Quest APK manifest and binaries
+        run: |
+          APK=build/android-quest/Space-Mission-VR.apk
+          AAPT="$ANDROID_HOME/build-tools/34.0.0/aapt"
+          "$AAPT" dump badging "$APK" | tee /tmp/quest-badging.txt
+          "$AAPT" dump xmltree "$APK" AndroidManifest.xml > /tmp/quest-manifest.txt
+          grep -q 'com.oculus.intent.category.VR' /tmp/quest-manifest.txt
+          grep -q 'com.oculus.supportedDevices' /tmp/quest-manifest.txt
+          grep -q 'quest3s' /tmp/quest-manifest.txt
+          unzip -Z1 "$APK" > /tmp/quest-files.txt
+          grep -q 'lib/arm64-v8a/libgodot_android.so' /tmp/quest-files.txt
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify "$APK"
+
       - uses: actions/upload-artifact@v7
         with:
           name: Space-Mission-VR-Quest-APK
