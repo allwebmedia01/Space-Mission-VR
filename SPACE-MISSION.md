@@ -1,4 +1,4 @@
-# Space Mission VR — guided prototype 0.13
+# Space Mission VR — guided prototype 0.14
 Standalone Meta Quest 3 / 3S orbital science game using Godot XR Template.
 ## Start and play
 - Put on the headset facing the cockpit. Press the glowing start button, or press a controller trigger.
@@ -22,3 +22,6 @@ Mission-specific live instrument panels, illustrative data bars and spatial reti
 
 ## Destination environments (0.13)
 Saturn has 320 instanced illustrative ring particles. Lunar descent has procedural terrain, impact craters, landing target and Earth visible in the sky. Mars has two illustrative scan markers and beams. Jupiter uses animated schematic storm markers. Neptune uses communication wave visualization. Earth retains the ISS and debris activity. These vignettes are not geographic or physical reconstructions. Camera tracking stays unchanged; world motion is limited.
+
+## Finale (0.14)
+After six main missions, unlock a narrated black hole illustration and interactive lensing lesson, then compare the eight planets and Moon with Earth using NASA diameter, gravity and distance figures. Final score remains 600. Added three offline Thai voice clips (16 total). No simulated camera motion. Black hole shader is schematic rather than a physical ray-tracing calculation.

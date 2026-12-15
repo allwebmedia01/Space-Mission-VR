@@ -15,13 +15,13 @@ func run_test() -> void:
 	print("PASS imported art model")
 	var mission: Node3D = bridge.mission
 	var guide: Node3D = mission.guide
-	for id in ["welcome","boot","saturn","earth","moon","mars","jupiter","neptune","correct","retry","warp","finish","alert"]:
+	for id in ["welcome","boot","saturn","earth","moon","mars","jupiter","neptune","correct","retry","warp","finish","alert","blackhole","lensing","compare"]:
 		var clip := load("res://game/space_bridge/guide/voice/"+id+".wav") as AudioStream
 		if clip == null or clip.get_length() <= 0.0:
 			push_error("Missing voice clip: "+id)
 			quit(1)
 			return
-	print("PASS 13 prerecorded Thai narration clips")
+	print("PASS 16 prerecorded Thai narration clips")
 	if guide.phase != "start" or bridge.planet.visible or guide.enabled != [2]:
 		push_error("Start screen invalid")
 		quit(1)
@@ -74,6 +74,50 @@ func run_test() -> void:
 				quit(1)
 				return
 			mission.tick(1.5)
+	if guide.phase != "bonus":
+		push_error("Black hole finale missing")
+		quit(1)
+		return
+	guide.finale.tick(0.0)
+	if not guide.finale.hole.visible or bridge.planet.visible:
+		push_error("Black hole visibility failed")
+		quit(1)
+		return
+	guide.accept(2)
+	if not guide.finale.lens_on:
+		push_error("Lens instrument failed")
+		quit(1)
+		return
+	guide.accept(1)
+	if guide.phase != "bonus":
+		push_error("Wrong bonus answer accepted")
+		quit(1)
+		return
+	guide.accept(0)
+	guide.accept(2)
+	if guide.phase != "compare":
+		push_error("Comparison missing")
+		quit(1)
+		return
+	guide.finale.tick(0.0)
+	if not guide.finale.compare.visible or guide.finale.hole.visible:
+		push_error("Comparison visibility failed")
+		quit(1)
+		return
+	for i in range(9):
+		if guide.finale.idx != i:
+			push_error("Planet comparison navigation failed")
+			quit(1)
+			return
+		var ratio: float = guide.finale.model.scale.x / guide.finale.earth.scale.x
+		if not is_equal_approx(ratio,float(guide.finale.DIAMETERS[i])/12756.0):
+			push_error("Planet diameter scale mismatch")
+			quit(1)
+			return
+		guide.accept(0)
+	guide.accept(2)
+	print("PASS black hole lesson and nine-body proportional comparison")
+
 	if guide.phase != "end" or mission.score != 600:
 		push_error("End report invalid")
 		quit(1)

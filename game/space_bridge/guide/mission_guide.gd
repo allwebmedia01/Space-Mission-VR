@@ -29,6 +29,7 @@ var result_back: MeshInstance3D
 var hazards: Node3D
 var science: Node3D
 var destination_worlds: Node3D
+var finale: Node3D
 var shutter_material: StandardMaterial3D
 
 func _ready() -> void:
@@ -59,6 +60,10 @@ func _ready() -> void:
 	destination_worlds.name = "DestinationWorlds"
 	destination_worlds.set_script(preload("res://game/space_bridge/guide/destination_worlds.gd"))
 	add_child(destination_worlds)
+	finale = Node3D.new()
+	finale.name = "Finale"
+	finale.set_script(preload("res://game/space_bridge/guide/finale.gd"))
+	add_child(finale)
 	# Keep label fonts explicit so Thai works without Android system fonts.
 	for n in [arrow,arrow2,result_label]:
 		n.font = FONT
@@ -88,6 +93,7 @@ func set_choices(a: String = "", b: String = "", c: String = "", d: String = "�
 
 func reset() -> void:
 	phase = "start"
+	finale.reset()
 	stage = 0
 	value = 0
 	elapsed = 0.0
@@ -113,6 +119,12 @@ func render_hud() -> void:
 	if not is_instance_valid(mission.heading):
 		return
 	mission.heading.text = "ภารกิจพิชิตจักรวาล" if phase in ["start","boot"] else "%d / 6  %s" % [mission.destination+1,NAMES[mission.destination]]
+	if phase in ["bonus","bonus_done"]:
+		mission.heading.text = "ภารกิจพิเศษ / หลุมดำ"
+	elif phase == "compare":
+		mission.heading.text = "ห้องเรียนระบบสุริยะ"
+	elif phase == "end":
+		mission.heading.text = "สรุปการสำรวจ"
 	mission.nav.text = "คะแนน %03d / 600" % mission.score
 	mission.info.text = prompt
 	mission.timer_label.text = notice if notice != "" else ("เล็งปุ่มแล้วกดไกนิ้วชี้" if enabled.size()>1 else "กดไกนิ้วชี้เพื่อทำต่อ")
@@ -126,6 +138,10 @@ func render_hud() -> void:
 		bridge.status.text = "รูหนอนจำลอง"
 	elif phase == "success":
 		bridge.status.text = "ภารกิจสำเร็จ +100"
+	elif phase in ["bonus","bonus_done"]:
+		bridge.status.text = "ศึกษาการบิดเบนแสง"
+	elif phase == "compare":
+		bridge.status.text = "เส้นผ่านศูนย์กลางเทียบโลก"
 	elif phase == "end":
 		bridge.status.text = "สำรวจครบทั้ง 6 จุดหมาย"
 	result_back.visible = phase == "end"
@@ -183,7 +199,7 @@ func complete_mission() -> void:
 	phase = "success"
 	notice = "ความรู้ที่ได้รับ"
 	prompt = FACTS[mission.destination]
-	set_choices("","","สรุปผล" if mission.visited.size()==6 else "เดินทางต่อ")
+	set_choices("","","ภารกิจพิเศษ" if mission.visited.size()==6 else "เดินทางต่อ")
 	speak("correct")
 
 func accept(index: int) -> void:
@@ -206,11 +222,13 @@ func accept(index: int) -> void:
 		return
 	if phase == "success":
 		if mission.visited.size()==6:
-			phase = "end"
-			prompt = "สำเร็จ! ส่งข้อมูลวิทยาศาสตร์กลับโลก"
-			notice = "คะแนน %d / 600 | ลองใหม่ %d ครั้ง" % [mission.score,mistakes]
-			set_choices("","","เล่นอีกครั้ง","")
-			speak("finish")
+			phase = "bonus"
+			stage = 0
+			finale.lens_on = false
+			prompt = "เปิดเครื่องจำลองการบิดเบนแสง"
+			notice = "หลุมดำและจานแก๊สร้อน (ภาพจำลอง)"
+			set_choices("","","เปิดเครื่องมือ")
+			speak("blackhole")
 		else:
 			phase = "warp"
 			mission.selected = mission.destination+1
@@ -221,6 +239,41 @@ func accept(index: int) -> void:
 			notice = "แนวคิดสมมติ ยังใช้เดินทางจริงไม่ได้"
 			set_choices("","","","")
 			speak("warp")
+		return
+	if phase == "bonus":
+		if stage == 0:
+			stage = 1
+			finale.lens_on = true
+			prompt = "แสงรอบหลุมดำโค้งเพราะอะไร?"
+			notice = "สังเกตแถบแสงที่เปลี่ยนไป"
+			set_choices("แรงโน้มถ่วง","ลมอวกาศ","")
+			speak("lensing")
+		elif index == 0:
+			phase = "bonus_done"
+			prompt = "แรงโน้มถ่วงทำให้เส้นทางแสงโค้ง"
+			notice = "แสงที่ผ่านขอบฟ้าเหตุการณ์แล้วหนีออกมาไม่ได้"
+			set_choices("","","เปรียบเทียบดาว")
+		else:
+			wrong()
+		return
+	if phase == "bonus_done":
+		phase = "compare"
+		finale.idx = 0
+		finale.update_comparison()
+		prompt = "เลือกดูดาวทั้ง 8 ดวงและดวงจันทร์"
+		notice = "ขนาดโมเดลเทียบโลกตามเส้นผ่านศูนย์กลาง"
+		set_choices("ดาวถัดไป","","สรุปผล")
+		speak("compare")
+		return
+	if phase == "compare":
+		if index == 0:
+			finale.step_comparison()
+		else:
+			phase = "end"
+			prompt = "สำเร็จ! ส่งข้อมูลวิทยาศาสตร์กลับโลก"
+			notice = "คะแนน %d / 600 | ลองใหม่ %d ครั้ง" % [mission.score,mistakes]
+			set_choices("","","เล่นอีกครั้ง","")
+			speak("finish")
 		return
 	if phase != "active":
 		return
@@ -315,6 +368,7 @@ func tick(delta: float) -> void:
 	science.pilot_input(mission.steering,delta)
 	science.update_instruments(delta)
 	destination_worlds.tick(delta)
+	finale.tick(delta)
 	update_hazards(delta)
 	if phase == "boot":
 		elapsed += delta
