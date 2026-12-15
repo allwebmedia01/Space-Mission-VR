@@ -114,7 +114,7 @@ func update_hud() -> void:
 	heading.text = "MISSION %02d  /  %s" % [destination+1,NAMES[destination]]
 	nav.text = "TARGET: %s   |   SCORE %03d" % [NAMES[selected],score]
 	info.text = FACTS[destination]
-	timer_label.text = "A: NEXT   B: WARP   TRIGGER: SCAN"
+	timer_label.text = "A: NEXT   B: WARP   TRIGGER: SCAN   L-STICK: WALK"
 	if visited.size() == NAMES.size():
 		timer_label.text = "ALL SIX SURVEYS COMPLETE  /  RESET TO REPLAY"
 
@@ -234,7 +234,48 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			KEY_R: command("reset")
 			KEY_SPACE: command("scan")
 
+# Artificial locomotion only. Native headset/controller tracking stays untouched.
+const WALK_RADIUS := 0.45
+const WALK_SPEED := 0.25
+const WALK_DEADZONE := 0.25
+var walk_anchor := Vector3.ZERO
+var walk_offset := Vector2.ZERO
+var walk_initialized := false
+
+func update_limited_walk(input_vector: Vector2, delta: float) -> void:
+	if not walk_initialized:
+		walk_anchor = origin.position
+		walk_initialized = true
+	if warp_active or delta <= 0.0:
+		return
+	var magnitude := minf(input_vector.length(), 1.0)
+	if magnitude <= WALK_DEADZONE:
+		return
+	var strength := (magnitude-WALK_DEADZONE)/(1.0-WALK_DEADZONE)
+	var direction := input_vector.normalized()
+	var forward := -origin.basis.z
+	var rightward := origin.basis.x
+	var planar := rightward*direction.x + forward*direction.y
+	var movement := Vector2(planar.x,planar.z)
+	if movement.length_squared() < 0.00001:
+		return
+	walk_offset += movement.normalized()*strength*WALK_SPEED*minf(delta,0.1)
+	walk_offset = walk_offset.limit_length(WALK_RADIUS)
+	var p := origin.position
+	p.x = walk_anchor.x + walk_offset.x
+	p.z = walk_anchor.z + walk_offset.y
+	origin.position = p
+	idle = 0.0
+	attract = false
+
+func walk_input() -> Vector2:
+	if left.get_is_active():
+		return left.get_vector2("primary")
+	return Vector2(float(Input.is_key_pressed(KEY_RIGHT))-float(Input.is_key_pressed(KEY_LEFT)),float(Input.is_key_pressed(KEY_UP))-float(Input.is_key_pressed(KEY_DOWN)))
+
+
 func tick(delta: float) -> void:
+	update_limited_walk(walk_input(),delta)
 	idle += delta
 	if idle > 90.0:
 		reset_session()

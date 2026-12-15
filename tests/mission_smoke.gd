@@ -41,4 +41,45 @@ func run_test() -> void:
 		quit(1)
 		return
 	print("PASS duplicate scoring, reset, attract mode")
+	# Locomotion: bound the virtual rig to a 0.45 m disk, preserve vertical
+	# position and orientation, and leave the native headset pose alone.
+	var rig: XROrigin3D = mission.origin
+	var initial: Transform3D = rig.transform
+	var camera: XRCamera3D = rig.get_node("XRCamera3D")
+	var initial_camera: Transform3D = camera.transform
+	mission.update_limited_walk(Vector2.ZERO,0.1)
+	for i in range(100):
+		mission.update_limited_walk(Vector2(1,1),0.1)
+	var distance := Vector2(rig.position.x-initial.origin.x,rig.position.z-initial.origin.z).length()
+	if distance > 0.4501 or distance < 0.44 or not is_equal_approx(rig.position.y,initial.origin.y) or not rig.basis.is_equal_approx(initial.basis) or not camera.transform.is_equal_approx(initial_camera):
+		push_error("Limited walk boundary or tracking invalid")
+		quit(1)
+		return
+	var stopped: Vector3 = rig.position
+	mission.update_limited_walk(Vector2(0.1,0.1),0.1)
+	if not rig.position.is_equal_approx(stopped):
+		push_error("Walk deadzone invalid")
+		quit(1)
+		return
+	mission.warp_active = true
+	mission.update_limited_walk(Vector2(-1,-1),0.1)
+	if not rig.position.is_equal_approx(stopped):
+		push_error("Movement allowed during warp")
+		quit(1)
+		return
+	mission.warp_active = false
+	for i in range(60):
+		mission.update_limited_walk(Vector2(-1,-1),0.1)
+	if Vector2(rig.position.x-initial.origin.x,rig.position.z-initial.origin.z).length() > 0.4501 or rig.position.is_equal_approx(stopped):
+		push_error("Return walk invalid")
+		quit(1)
+		return
+	stopped = rig.position
+	mission.reset_session()
+	if not rig.position.is_equal_approx(stopped):
+		push_error("Session reset moved player unexpectedly")
+		quit(1)
+		return
+	print("PASS limited walk radius, deadzone, warp lock and no forced recenter")
+
 	quit(0)
