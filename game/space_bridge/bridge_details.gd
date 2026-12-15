@@ -57,6 +57,8 @@ func _ready() -> void:
 	# Front HUD detail: fixed in world, not attached to user's face.
 	indicator = bridge.box_at(Vector3(0,1.46,-1.89),Vector3(0.06,0.018,0.035),ice)
 	bridge.text_at(Vector3(0,0.23,-2.98),"PLANET TEXTURES: SOLAR SYSTEM SCOPE  /  CC BY 4.0",18,Color("#8aa0b5"),0.0018)
+	astronomy_panel(Vector3(-2.72, 2.12, -2.9), Vector2(0.98, 0.567), preload("res://game/space_bridge/astronomy/Webb-Cosmic-Cliffs.jpg"), "COSMIC CLIFFS / CARINA", "NASA, ESA, CSA, and STScI")
+	astronomy_panel(Vector3(2.72, 2.12, -2.9), Vector2(0.72, 0.72), preload("res://game/space_bridge/astronomy/Webb-Pillars-of-Creation.jpg"), "PILLARS OF CREATION", "NASA, ESA, CSA, STScI\nJ. DePasquale, A. Koekemoer, A. Pagan (STScI)")
 	engine_audio = AudioStreamPlayer3D.new()
 	engine_audio.stream = tone(true)
 	engine_audio.volume_db = -24.0
@@ -66,6 +68,23 @@ func _ready() -> void:
 	scan_audio = AudioStreamPlayer.new()
 	scan_audio.volume_db = -13.0
 	add_child(scan_audio)
+
+func astronomy_panel(at: Vector3, size: Vector2, photo: Texture2D, title: String, credit: String) -> void:
+	var frame: StandardMaterial3D = bridge.material(Color("#142332"), 0.35)
+	bridge.box_at(at - Vector3(0, 0, 0.04), Vector3(size.x + 0.10, size.y + 0.14, 0.06), frame)
+	var quad := QuadMesh.new()
+	quad.size = size
+	var image_material := StandardMaterial3D.new()
+	image_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	image_material.albedo_texture = photo
+	var panel := MeshInstance3D.new()
+	panel.name = "AstronomyPanel"
+	panel.mesh = quad
+	panel.material_override = image_material
+	panel.position = at
+	add_child(panel, true)
+	bridge.text_at(at + Vector3(0, size.y * 0.5 + 0.10, 0.01), title, 28, Color("#8ee9ff"), 0.002)
+	bridge.text_at(at + Vector3(0, -size.y * 0.5 - 0.11, 0.01), credit, 22, Color("#c6d9eb"), 0.0015)
 
 func tone(looping: bool) -> AudioStreamWAV:
 	var wav := AudioStreamWAV.new()

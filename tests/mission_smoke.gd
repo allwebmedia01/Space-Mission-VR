@@ -7,6 +7,12 @@ func run_test() -> void:
 	root.add_child(scene)
 	var bridge: Node3D = scene.get_node("BridgeWorld")
 	bridge.set_process(false)
+	var art: Node3D = bridge.get_node("ArtProps")
+	if art == null or not is_instance_valid(art.probe) or art.probe.find_children("*","MeshInstance3D",true,false).is_empty():
+		push_error("Imported Cassini model missing")
+		quit(1)
+		return
+	print("PASS imported art model")
 	var mission: Node3D = bridge.mission
 	for i in range(6):
 		if i>0:

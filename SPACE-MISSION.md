@@ -1,4 +1,4 @@
-# Space Mission VR — playable prototype 0.8
+# Space Mission VR — playable prototype 0.9
 Standalone Quest 3 / 3S orbital survey experience, based on Godot XR Template.
 Six destinations: Saturn, Earth, Moon, Mars, Jupiter, Neptune. Complete a five-second scan at each for up to 600 points. Repeat scans do not award points. Distances, scale and travel are illustrative, not a scientific simulation. Wormhole transit is fictional.
 ## Controls
@@ -13,3 +13,6 @@ Six destinations: Saturn, Earth, Moon, Mars, Jupiter, Neptune. Complete a five-s
 GitHub Actions > Build Quest APK. Download the artifact only after a successful build. Enable Developer Mode and USB debugging; install with adb install -r Space-Mission-VR.apk.
 Run mission regression: godot --headless --xr-mode off --path . --script tests/mission_smoke.gd
 Actual headset tracking, stereo visuals, comfort, frame rate, and sustained kiosk operation require device acceptance testing.
+
+## Art assets
+Kenney Space Station Kit (CC0), NASA Cassini model, Webb astronomy imagery, and Solar System Scope planetary textures. See game/space_bridge/art/CREDITS.md and astronomy/CREDITS.md.

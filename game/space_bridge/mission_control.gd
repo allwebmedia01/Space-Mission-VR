@@ -49,10 +49,12 @@ func _ready() -> void:
 	ring = bridge.get_node("SaturnRings")
 	hud_mat = bridge.material(Color("#16445c"),0.0,true)
 	selected_mat = bridge.material(Color("#4ee6ff"),0.0,true)
-	heading = bridge.text_at(Vector3(0,2.78,-3.07),"",34,Color("#b1e9ff"),0.003)
+	bridge.box_at(Vector3(0,2.89,-3.16),Vector3(2.0,0.38,0.06),bridge.black)
+	bridge.box_at(Vector3(0,1.62,-1.96),Vector3(1.33,0.16,0.055),bridge.black)
+	heading = bridge.text_at(Vector3(0,3.00,-3.11),"",34,Color("#b1e9ff"),0.003)
 	nav = bridge.text_at(Vector3(0,1.62,-1.89),"",31,Color("#8cecff"),0.0018)
-	info = bridge.text_at(Vector3(0,2.34,-3.03),"",26,Color("#b1e9ff"),0.0022)
-	timer_label = bridge.text_at(Vector3(0,2.12,-3.02),"",22,Color("#ffc16d"),0.0022)
+	info = bridge.text_at(Vector3(0,2.88,-3.11),"",26,Color("#b1e9ff"),0.0022)
+	timer_label = bridge.text_at(Vector3(0,2.76,-3.11),"",22,Color("#ffc16d"),0.0022)
 	for i in range(4):
 		var x := -0.48+float(i)*0.32
 		var button: MeshInstance3D = bridge.box_at(Vector3(x,1.07,-1.49),Vector3(0.25,0.055,0.19),hud_mat)
@@ -114,7 +116,7 @@ func update_hud() -> void:
 	heading.text = "MISSION %02d  /  %s" % [destination+1,NAMES[destination]]
 	nav.text = "TARGET: %s   |   SCORE %03d" % [NAMES[selected],score]
 	info.text = FACTS[destination]
-	timer_label.text = "A: NEXT   B: WARP   TRIGGER: SCAN   L-STICK: WALK"
+	timer_label.text = "A: NEXT  |  B: WARP  |  TRIGGER: SCAN"
 	if visited.size() == NAMES.size():
 		timer_label.text = "ALL SIX SURVEYS COMPLETE  /  RESET TO REPLAY"
 

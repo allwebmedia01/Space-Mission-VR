@@ -46,6 +46,10 @@ func _ready() -> void:
 	mission = Node3D.new()
 	mission.set_script(preload("res://game/space_bridge/mission_control.gd"))
 	add_child(mission)
+	var art := Node3D.new()
+	art.name = "ArtProps"
+	art.set_script(preload("res://game/space_bridge/art_props.gd"))
+	add_child(art)
 	var origin := get_parent().get_node("XROrigin3D")
 	for hand_name in ["LeftHand", "RightHand"]:
 		var controller := origin.get_node(hand_name) as XRController3D
