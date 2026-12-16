@@ -109,7 +109,7 @@ export function setupXR({renderer,scene,camera,controls,overview,focus,bodies,bu
  }
  function cursor(input){
   const {rc,hit,kind}=probe(input.node),distance=hit?Math.min(hit.distance,10):3;
-  input.line.scale.z=distance/4;
+  input.hoverBody=kind==="body"?hit.object.userData.body:-1;input.line.scale.z=distance/4;
   input.cursor.position.copy(rc.ray.at(distance,new THREE.Vector3()));
   input.cursor.scale.setScalar(THREE.MathUtils.clamp(distance*.008,.010,.055));
   input.cursor.material.color.set(input.grab?0xffca75:kind==='planet'||kind==='body'?0x91f5cd:kind==='ui'?0xb2f4ff:0x638997);
@@ -153,7 +153,7 @@ export function setupXR({renderer,scene,camera,controls,overview,focus,bodies,bu
   onExit?.();controls.update();support();
  });
  support();
- return {resetPanel:()=>{if(active){page="explore";panelTarget=panelAlpha=1;panel.visible=true;placeUI();signature="";draw()}},isActive:()=>active,isManualRotation:()=>active&&manualRotation,refresh:()=>{if(active){inputs.forEach(release);manualRotation=false;drift.set(0,0,0);layout();signature='';draw()}},tick:(dt)=>{
+ return {resetPanel:()=>{if(active){page="explore";panelTarget=panelAlpha=1;panel.visible=true;placeUI();signature="";draw()}},hoveredBodies:()=>inputs.filter(i=>i.source&&i.node.visible).map(i=>i.hoverBody??-1),isActive:()=>active,isManualRotation:()=>active&&manualRotation,refresh:()=>{if(active){inputs.forEach(release);manualRotation=false;drift.set(0,0,0);layout();signature='';draw()}},tick:(dt)=>{
   if(!active)return;
   if(needsPlacement){placeUI();needsPlacement=false}panelAlpha=THREE.MathUtils.lerp(panelAlpha,panelTarget,Math.min(1,dt*13));board.material.opacity=panelAlpha;panel.visible=panelTarget>0||panelAlpha>.015;
   const head=renderer.xr.getCamera(),q=head.getWorldQuaternion(new THREE.Quaternion()),p=head.getWorldPosition(new THREE.Vector3());
@@ -161,7 +161,7 @@ export function setupXR({renderer,scene,camera,controls,overview,focus,bodies,bu
   const right=new THREE.Vector3().crossVectors(forward,new THREE.Vector3(0,1,0)).normalize();
   const move=new THREE.Vector3();
   for(const input of inputs){
-   const source=input.source;if(!source||!input.node.visible){release(input);input.cursor.visible=false;continue}
+   const source=input.source;if(!source||!input.node.visible){release(input);input.hoverBody=-1;input.cursor.visible=false;continue}
    const pad=source.gamepad,press=!!pad?.buttons?.[5]?.pressed;const was=lastButtons.get(input);if(press&&!was)toggle();lastButtons.set(input,press);
    const stick=stickAxes(pad);if(stick.lengthSq()>.001||press)activity?.();
    if(getState().selected>=0&&!input.grab&&!input.panelGrab){
