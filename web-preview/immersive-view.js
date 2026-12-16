@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {stickAxes,trackball,boundedDrift,MOVE_SPEEDS,movementRadius,smoothVelocity,safeTranslation,precisionFactor,comfortStrength,stepViewTurn,pivotViewRig} from './xr-navigation.js?v=49';
+import {stickAxes,trackball,boundedDrift,MOVE_SPEEDS,movementRadius,smoothVelocity,safeTranslation,precisionFactor,comfortStrength,stepViewTurn,pivotViewRig} from './xr-navigation.js?v=50';
 /** WebXR uses a stationary tracked camera. Only the world moves within a bounded radius. */
 export function setupXR({renderer,scene,camera,controls,overview,focus,bodies,button,previewButton,previewMove,choose,getState,setLayer,setStructure,reset,playVoice,toggleMusic,toggleEnergy,toggleNearby,toggleOrbits,toggleScale,toggleVisual,togglePause,toggleLight,toggleStorm,toggleSpatial,toggleEclipse,toggleFreeMove,changeMoveSpeed,togglePrecision,toggleComfort,toggleTour,toggleExhibit,nextVisitor,activity,onEnter,onExit}){
  renderer.xr.enabled=true;renderer.xr.setReferenceSpaceType('local');renderer.xr.setFramebufferScaleFactor(.78);
@@ -11,10 +11,14 @@ export function setupXR({renderer,scene,camera,controls,overview,focus,bodies,bu
  const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=1024;const ctx=canvas.getContext('2d');
  const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
  const board=new THREE.Mesh(new THREE.PlaneGeometry(.84,.84),new THREE.MeshBasicMaterial({map:texture,transparent:true,depthWrite:false,depthTest:false,toneMapped:false,side:THREE.DoubleSide}));board.renderOrder=100;panel.add(board);
- const tabCanvas=document.createElement('canvas');tabCanvas.width=512;tabCanvas.height=128;const tc=tabCanvas.getContext('2d');tc.fillStyle='rgba(23,65,91,.78)';tc.fillRect(0,0,512,128);tc.font='bold 42px sans-serif';tc.fillStyle='#bceff5';tc.textAlign='center';tc.fillText('☰  ข้อมูล / เมนู',256,80);
+ const tabCanvas=document.createElement('canvas');tabCanvas.width=256;tabCanvas.height=256;const tc=tabCanvas.getContext('2d');
+ const halo=tc.createRadialGradient(128,128,38,128,128,127);halo.addColorStop(0,'rgba(111,235,236,.38)');halo.addColorStop(1,'rgba(111,235,236,0)');tc.fillStyle=halo;tc.fillRect(0,0,256,256);
+ tc.beginPath();tc.arc(128,128,76,0,Math.PI*2);tc.fillStyle='rgba(12,37,49,.94)';tc.fill();tc.strokeStyle='#86eee9';tc.lineWidth=4;tc.stroke();tc.strokeStyle='#dcffff';tc.lineWidth=7;tc.lineCap='round';for(const y of [106,128,150]){tc.beginPath();tc.moveTo(101,y);tc.lineTo(155,y);tc.stroke()}
  const tabTex=new THREE.CanvasTexture(tabCanvas);tabTex.colorSpace=THREE.SRGBColorSpace;
- const tab=new THREE.Mesh(new THREE.PlaneGeometry(.38,.095),new THREE.MeshBasicMaterial({map:tabTex,transparent:true,depthTest:false,toneMapped:false,side:THREE.DoubleSide}));tab.renderOrder=101;scene.add(tab);tab.visible=false;
- const cc=document.createElement("canvas");cc.width=1024;cc.height=180;const ct=cc.getContext("2d"),captionTex=new THREE.CanvasTexture(cc);captionTex.colorSpace=THREE.SRGBColorSpace;const captionPlane=new THREE.Mesh(new THREE.PlaneGeometry(1.24,.218),new THREE.MeshBasicMaterial({map:captionTex,transparent:true,depthWrite:false,depthTest:false,toneMapped:false}));captionPlane.visible=false;captionPlane.renderOrder=103;scene.add(captionPlane);let previousCaption="";
+ const tab=new THREE.Mesh(new THREE.PlaneGeometry(.22,.22),new THREE.MeshBasicMaterial({map:tabTex,transparent:true,depthWrite:false,depthTest:false,toneMapped:false,side:THREE.DoubleSide}));tab.renderOrder=101;scene.add(tab);tab.visible=false;
+ const defaultPanelOffset=new THREE.Vector3(.64,-.08,-1.32),panelOffset=defaultPanelOffset.clone();
+ function rememberPanel(p,q){panelOffset.copy(panel.position).sub(p).applyQuaternion(q.clone().invert())}
+ function dragPanel(target,p,q){const rel=target.clone().sub(p).applyQuaternion(q.clone().invert());rel.x=THREE.MathUtils.clamp(rel.x,-1.25,1.25);rel.y=THREE.MathUtils.clamp(rel.y,-.85,.85);rel.z=THREE.MathUtils.clamp(rel.z,-2.2,-.75);panel.position.copy(rel.applyQuaternion(q).add(p));panel.quaternion.copy(q);rememberPanel(p,q)}
  let preview=false,previewDrag=null,previewHover=-1;const previewEuler=new THREE.Euler(0,0,0,'YXZ'),previewRay=new THREE.Raycaster();
  const headCamera=()=>preview?camera:renderer.xr.getCamera();
  let regions=[],active=false,signature='',needsPlacement=false,manualRotation=false,panelTarget=1,panelAlpha=1,drift=new THREE.Vector3(),inputs=[],saved=null,lastButtons=new Map();
@@ -30,7 +34,7 @@ export function setupXR({renderer,scene,camera,controls,overview,focus,bodies,bu
   function wrapText(str,y,size=29,maxLines=4){ctx.font=size+'px Sarabun,sans-serif';const words=typeof Intl.Segmenter==='function'?new Intl.Segmenter('th',{granularity:'word'}).segment(str):Array.from(str,segment=>({segment}));let row='',n=0;for(const {segment} of words){if(ctx.measureText(row+segment).width>948&&row){if(n===maxLines-1){text(row+'…',38,y+n*37,size,'#cfdae6');return}text(row,38,y+n*37,size,'#cfdae6');n++;row=''}row+=segment}if(row)text(row,38,y+n*37,size,'#cfdae6')}
   const glass=ctx.createLinearGradient(0,0,1024,1024);glass.addColorStop(0,'rgba(34,49,65,.94)');glass.addColorStop(1,'rgba(12,21,33,.94)');rounded(8,8,1008,1008,36);ctx.fillStyle=glass;ctx.fill();ctx.strokeStyle='rgba(209,226,242,.38)';ctx.lineWidth=2;ctx.stroke();
   if(logo.complete&&logo.naturalWidth)ctx.drawImage(logo,36,29,93,93);
-  text('ศูนย์วิทยาศาสตร์เพื่อการศึกษานครสวรรค์',150,63,34,'#f5f5f1',true,832);text('กรมส่งเสริมการเรียนรู้  ·  กระทรวงศึกษาธิการ',150,101,27,'#b6c6d5',false,832);
+  text('ศูนย์วิทยาศาสตร์เพื่อการศึกษานครสวรรค์',150,63,34,'#f5f5f1',true,832);text('กรมส่งเสริมการเรียนรู้  ·  กระทรวงศึกษาธิการ',150,101,27,'#b6c6d5',false,832);ctx.strokeStyle='#9ebbc8';ctx.lineWidth=5;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(464,133);ctx.lineTo(560,133);ctx.stroke();
   ['สำรวจดาว','ตั้งค่า'].forEach((n,i)=>{const k=['explore','settings'][i];box(38+i*480,154,468,62,n,()=>{page=k;signature='';draw()},page===k)});
   const title=page==='settings'?'การตั้งค่า':s.selected<0?'ระบบสุริยะ':bodies[s.selected][0];
   text(title,38,277,46,'#fff',true);
@@ -58,8 +62,8 @@ export function setupXR({renderer,scene,camera,controls,overview,focus,bodies,bu
  }
  function placeUI(){
   const head=headCamera();head.updateMatrixWorld(true);const q=head.getWorldQuaternion(new THREE.Quaternion()),p=head.getWorldPosition(new THREE.Vector3());
-  panel.position.copy(p).add(new THREE.Vector3(.64,-.08,-1.32).applyQuaternion(q));panel.quaternion.copy(q);
-  tab.position.copy(p).add(new THREE.Vector3(-.40,-.42,-1.04).applyQuaternion(q));tab.quaternion.copy(q);
+  panel.position.copy(p).add(panelOffset.clone().applyQuaternion(q));panel.quaternion.copy(q);
+  tab.position.copy(p).add(new THREE.Vector3(-.43,-.42,-1.04).applyQuaternion(q));tab.quaternion.copy(q);
  }
  function toggle(){if(!active)return;panelTarget=panelTarget?0:1;if(panelTarget){panel.visible=true;placeUI();signature='';draw()}else inputs.forEach(i=>i.panelGrab=null)}
  function toggleLookMode(){lookMode=!lookMode;signature='';draw();activity?.()}
@@ -143,14 +147,14 @@ export function setupXR({renderer,scene,camera,controls,overview,focus,bodies,bu
   catch(e){button.textContent='ลองเข้า VR ใหม่';button.title=e.message}
  });
  function enterView(){
-  active=true;lookMode=true;resetLook(); saved={pos:camera.position.clone(),quat:camera.quaternion.clone(),target:controls.target.clone(),fov:camera.fov};onEnter?.();controls.enabled=false;camera.clearViewOffset();camera.position.set(0,0,0);camera.quaternion.identity();if(preview)camera.fov=80;camera.updateProjectionMatrix();
+  active=true;lookMode=true;panelOffset.copy(defaultPanelOffset);resetLook(); saved={pos:camera.position.clone(),quat:camera.quaternion.clone(),target:controls.target.clone(),fov:camera.fov};onEnter?.();controls.enabled=false;camera.clearViewOffset();camera.position.set(0,0,0);camera.quaternion.identity();if(preview)camera.fov=80;camera.updateProjectionMatrix();
   drift.set(0,0,0);motionVelocity.set(0,0,0);layout();panel.visible=true;panelTarget=panelAlpha=1;board.material.opacity=1;tab.visible=true;signature='';draw();needsPlacement=true;
  }
  renderer.xr.addEventListener('sessionstart',()=>{
   active=true;renderer.xr.setFoveation?.(.7);const session=renderer.xr.getSession();if(session?.supportedFrameRates&&Array.from(session.supportedFrameRates).includes(72))session.updateTargetFrameRate?.(72).catch(()=>{});enterView();button.textContent='ออก VR';
  });
  function leaveView(){
-  active=false;resetLook();lookButtons.clear();vignette.visible=false;vignette.material.uniforms.strength.value=0;panel.visible=tab.visible=captionPlane.visible=false;
+  active=false;resetLook();lookButtons.clear();vignette.visible=false;vignette.material.uniforms.strength.value=0;panel.visible=tab.visible=false;
   motionVelocity.set(0,0,0);world.position.set(0,0,0);overview.position.set(0,0,0);focus.position.set(0,0,0);overview.scale.setScalar(1);focus.scale.setScalar(1);
   inputs.forEach(i=>{release(i);i.cursor.visible=false});manualRotation=false;lastButtons.clear();controls.enabled=true;
   if(saved){camera.fov=saved.fov;camera.updateProjectionMatrix();camera.position.copy(saved.pos);camera.quaternion.copy(saved.quat);controls.target.copy(saved.target)}
@@ -161,13 +165,13 @@ export function setupXR({renderer,scene,camera,controls,overview,focus,bodies,bu
  function startPreview(){if(active)return;preview=true;document.body.classList.add('vr-preview');previewButton.textContent='ออก Preview';previewButton.setAttribute('aria-pressed','true');previewEuler.set(0,0,0);enterView();placeUI();needsPlacement=false}
  previewButton.addEventListener('click',()=>preview?exitPreview():startPreview());
  const dom=renderer.domElement;function mouseProbe(e){const r=dom.getBoundingClientRect();camera.updateMatrixWorld(true);scene.updateMatrixWorld(true);previewRay.setFromCamera(new THREE.Vector2((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2),camera);return probeRay(previewRay)}
- dom.addEventListener('pointerdown',e=>{if(!preview||e.button!==0)return;const hit=mouseProbe(e);previewDrag={x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,ui:hit.kind==='ui',moved:false};dom.setPointerCapture(e.pointerId);activity?.()});
- dom.addEventListener('pointermove',e=>{if(!preview)return;if(previewDrag){const d=previewDrag;if(Math.hypot(e.clientX-d.startX,e.clientY-d.startY)>5)d.moved=true;if(d.moved&&!d.ui){previewEuler.y-=(e.clientX-d.x)*.0035;previewEuler.x=THREE.MathUtils.clamp(previewEuler.x-(e.clientY-d.y)*.0035,-1.52,1.52);camera.quaternion.setFromEuler(previewEuler);activity?.()}d.x=e.clientX;d.y=e.clientY}else{const hit=mouseProbe(e);previewHover=hit.kind==='body'?hit.hit.object.userData.body:-1;dom.style.cursor=hit.kind==='ui'||hit.kind==='body'?'pointer':'grab'}});
+ dom.addEventListener('pointerdown',e=>{if(!preview||e.button!==0)return;const hit=mouseProbe(e);previewDrag={x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,ui:hit.kind==='ui',panelGrab:hit.kind==='ui'&&hit.hit.object===board&&hit.hit.uv&&(1-hit.hit.uv.y)*1024<151?{distance:hit.hit.distance,offset:panel.position.clone().sub(hit.hit.point)}:null,moved:false};dom.setPointerCapture(e.pointerId);activity?.()});
+ dom.addEventListener('pointermove',e=>{if(!preview)return;if(previewDrag){const d=previewDrag;if(Math.hypot(e.clientX-d.startX,e.clientY-d.startY)>5)d.moved=true;if(d.moved&&d.panelGrab){const h=mouseProbe(e),q=camera.getWorldQuaternion(new THREE.Quaternion()),p=camera.getWorldPosition(new THREE.Vector3());dragPanel(h.rc.ray.at(d.panelGrab.distance,new THREE.Vector3()).add(d.panelGrab.offset),p,q);activity?.()}else if(d.moved&&!d.ui){previewEuler.y-=(e.clientX-d.x)*.0035;previewEuler.x=THREE.MathUtils.clamp(previewEuler.x-(e.clientY-d.y)*.0035,-1.52,1.52);camera.quaternion.setFromEuler(previewEuler);activity?.()}d.x=e.clientX;d.y=e.clientY}else{const hit=mouseProbe(e);previewHover=hit.kind==='body'?hit.hit.object.userData.body:-1;dom.style.cursor=hit.kind==='ui'||hit.kind==='body'?'pointer':'grab'}});
  dom.addEventListener('pointerup',e=>{if(!preview||!previewDrag)return;const d=previewDrag;previewDrag=null;if(d.moved)return;const {hit,kind}=mouseProbe(e);if(kind==='ui'){if(hit.object===tab)toggle();else if(hit.uv){const x=hit.uv.x*1024,y=(1-hit.uv.y)*1024;regions.find(v=>x>=v.x&&x<=v.x+v.w&&y>=v.y&&y<=v.y+v.h)?.fn()}}else if(kind==='body')choose(hit.object.userData.body)});
  for(const event of ['pointercancel','lostpointercapture'])dom.addEventListener(event,()=>previewDrag=null);
  dom.addEventListener('pointerleave',()=>previewHover=-1);
  support();
- return {isPreview:()=>preview,exitPreview,togglePanel:toggle,viewCamera:headCamera,resetPanel:()=>{if(active){lookMode=true;page="explore";panelTarget=panelAlpha=1;panel.visible=true;placeUI();signature="";draw()}},hoveredBodies:()=>preview?[previewHover]:inputs.filter(i=>i.source&&i.node.visible).map(i=>i.hoverBody??-1),isActive:()=>active,isManualRotation:()=>active&&manualRotation,refresh:()=>{if(active){inputs.forEach(release);manualRotation=false;drift.set(0,0,0);motionVelocity.set(0,0,0);resetLook();layout();signature='';draw()}},tick:(dt)=>{
+ return {isPreview:()=>preview,exitPreview,togglePanel:toggle,viewCamera:headCamera,resetPanel:()=>{if(active){panelOffset.copy(defaultPanelOffset);lookMode=true;page="explore";panelTarget=panelAlpha=1;panel.visible=true;placeUI();signature="";draw()}},hoveredBodies:()=>preview?[previewHover]:inputs.filter(i=>i.source&&i.node.visible).map(i=>i.hoverBody??-1),isActive:()=>active,isManualRotation:()=>active&&manualRotation,refresh:()=>{if(active){inputs.forEach(release);manualRotation=false;drift.set(0,0,0);motionVelocity.set(0,0,0);resetLook();layout();signature='';draw()}},tick:(dt)=>{
   if(!active)return;
   if(needsPlacement){placeUI();needsPlacement=false}panelAlpha=THREE.MathUtils.lerp(panelAlpha,panelTarget,Math.min(1,dt*13));board.material.opacity=panelAlpha;panel.visible=panelTarget>0||panelAlpha>.015;
   const head=headCamera(),q=head.getWorldQuaternion(new THREE.Quaternion()),p=head.getWorldPosition(new THREE.Vector3());
@@ -183,7 +187,7 @@ export function setupXR({renderer,scene,camera,controls,overview,focus,bodies,bu
     if(source.handedness==='right'&&lookMode&&!input.drag){look.copy(stick)}else if(source.handedness==='right'){move.y-=stick.y;const model=focus.children[0];if(model&&Math.abs(stick.x)>.001){model.rotateOnWorldAxis(new THREE.Vector3(0,1,0),-stick.x*.65*dt);manualRotation=true}}
     else{move.addScaledVector(right,stick.x);move.addScaledVector(forward,-stick.y)}
    }
-   if(input.grab)rotateGrab(input);if(input.panelGrab){const rc=rayFor(input.node);const target=rc.ray.at(input.panelGrab.distance,new THREE.Vector3()).add(input.panelGrab.offset);const relative=target.sub(p).clampLength(.65,2.2);panel.position.lerp(p.clone().add(relative),Math.min(1,dt*18));panel.quaternion.copy(q)}
+   if(input.grab)rotateGrab(input);if(input.panelGrab){const rc=rayFor(input.node);const target=rc.ray.at(input.panelGrab.distance,new THREE.Vector3()).add(input.panelGrab.offset);dragPanel(target,p,q)}
    if(input.drag&&!input.panelGrab){
     const joint=source.hand?input.hand.joints?.['index-finger-tip']:null;
     const obj=joint?.visible?joint:input.node,point=obj.getWorldPosition(new THREE.Vector3());
@@ -196,8 +200,7 @@ export function setupXR({renderer,scene,camera,controls,overview,focus,bodies,bu
   if(look.lengthSq()>.001){const next=stepViewTurn(viewYaw,viewPitch,look.x,look.y,dt);viewYaw=next.yaw;viewPitch=next.pitch;const turn=pivotViewRig(rig,p,viewYaw,viewPitch);panel.position.sub(p).applyQuaternion(turn).add(p);panel.quaternion.premultiply(turn);q.premultiply(turn);activity?.()}
   // Moving the world in the opposite direction translates the viewpoint without changing tracked pose.
   motionGoal.copy(move).clampLength(0,1).multiplyScalar(-moveSpeed);smoothVelocity(motionVelocity,motionGoal,dt);if(motionVelocity.lengthSq()<.00001)motionVelocity.set(0,0,0);if(motionVelocity.lengthSq()>0)moveWorld(motionVelocity.clone().multiplyScalar(dt));const vu=vignette.material.uniforms.strength;vu.value=THREE.MathUtils.lerp(vu.value,comfortStrength(Math.max(motionVelocity.length(),look.length()*.8),state.comfortVignette),1-Math.exp(-dt*9));vignette.visible=vu.value>.005;
-  tab.position.copy(p).add(new THREE.Vector3(-.40,-.42,-1.04).applyQuaternion(q));tab.quaternion.copy(q);
-  const caption=getState().caption||"";captionPlane.visible=!!caption;if(caption){captionPlane.position.copy(p).add(new THREE.Vector3(0,-.48,-1.65).applyQuaternion(q));captionPlane.quaternion.copy(q);if(caption!==previousCaption){previousCaption=caption;ct.clearRect(0,0,1024,180);ct.fillStyle="rgba(6,19,32,.82)";ct.beginPath();ct.roundRect(8,8,1008,164,20);ct.fill();ct.font="36px Sarabun,sans-serif";ct.fillStyle="#edfaff";ct.textAlign="center";let line="",yy=50;const words=typeof Intl.Segmenter==="function"?new Intl.Segmenter("th",{granularity:"word"}).segment(caption):Array.from(caption,segment=>({segment}));for(const {segment} of words){if(ct.measureText(line+segment).width>960&&line){ct.fillText(line,512,yy);yy+=42;line=""}line+=segment}if(line)ct.fillText(line,512,yy);captionTex.needsUpdate=true}}else previousCaption="";
+  tab.position.copy(p).add(new THREE.Vector3(-.43,-.42,-1.04).applyQuaternion(q));tab.quaternion.copy(q);
   draw();
 
  }};

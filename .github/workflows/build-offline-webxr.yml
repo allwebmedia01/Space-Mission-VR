@@ -39,21 +39,21 @@ jobs:
           (cd out && zip -q -0 -r base.apk assets)
           "$B/zipalign" -f 4 out/base.apk out/aligned.apk
           keytool -genkeypair -keystore out/test.jks -storepass android -keypass android -alias test -keyalg RSA -keysize 2048 -validity 3650 -dname 'CN=Solar Observatory Test'
-          "$B/apksigner" sign --ks out/test.jks --ks-pass pass:android --key-pass pass:android --out out/Solar-Observatory-Offline-V4.9.apk out/aligned.apk
-          "$B/apksigner" verify --verbose out/Solar-Observatory-Offline-V4.9.apk
-          "$B/aapt" dump badging out/Solar-Observatory-Offline-V4.9.apk
+          "$B/apksigner" sign --ks out/test.jks --ks-pass pass:android --key-pass pass:android --out out/Solar-Observatory-Offline-V5.0.apk out/aligned.apk
+          "$B/apksigner" verify --verbose out/Solar-Observatory-Offline-V5.0.apk
+          "$B/aapt" dump badging out/Solar-Observatory-Offline-V5.0.apk
           python3 - <<'PY'
           import zipfile
-          with zipfile.ZipFile('out/Solar-Observatory-Offline-V4.9.apk') as z:
+          with zipfile.ZipFile('out/Solar-Observatory-Offline-V5.0.apk') as z:
               names=z.namelist()
               assert 'assets/web/index.html' in names
-              assert 'assets/web/boot.js' in names
-              assert all('assets/web/assets/voice/interior_%d.mp3'%i in names for i in range(10))
+              assert 'assets/web/startup.js' in names
+              assert all('assets/web/assets/voice/'+kind+'_'+body+'.mp3' in names for kind in ('planet','interior') for body in ('sun','mercury','venus','earth','moon','mars','jupiter','saturn','uranus','neptune'))
               assert all(z.getinfo(n).compress_type==0 for n in names if n.startswith('assets/web/') and not n.endswith('/'))
               print('Verified embedded web and uncompressed seekable assets')
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: Solar-Observatory-Offline-V4.9
-          path: out/Solar-Observatory-Offline-V4.9.apk
+          name: Solar-Observatory-Offline-V5.0
+          path: out/Solar-Observatory-Offline-V5.0.apk
           if-no-files-found: error

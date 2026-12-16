@@ -23,7 +23,7 @@ button:hover,button:focus-visible,button.active{background:linear-gradient(140de
 
 .glasshead{position:sticky;top:-18px;z-index:4;margin:-18px -20px 12px;padding:12px 20px 0;background:linear-gradient(155deg,rgba(30,62,86,.95),rgba(14,30,48,.92));backdrop-filter:blur(16px);border-radius:23px 23px 0 0;box-shadow:0 8px 15px #05121e30}.glasshead .institution{margin-bottom:0;padding-bottom:12px}
 
-#panel{transform-origin:right center}#panel.glass-in{animation:glass-in .24s ease-out both}@keyframes glass-in{from{opacity:0;transform:translateX(18px) scale(.97)}to{opacity:1;transform:none}}#panel.glass-out{animation:glass-out .18s ease-in both}@keyframes glass-out{from{opacity:1;transform:none}to{opacity:0;transform:translateX(12px) scale(.98)}}.glasshead .paneltop{cursor:grab;touch-action:none}.glasshead .paneltop:active{cursor:grabbing}#voiceCaption{position:absolute;bottom:86px;left:50%;transform:translateX(-50%);max-width:min(66vw,820px);width:max-content;text-align:center;padding:9px 19px;background:#071828ce;border:1px solid #a2d6eb38;border-radius:12px;font-size:16px;color:#f3f8ff;pointer-events:none;line-height:1.55}#voiceCaption[hidden]{display:none}@media(prefers-reduced-motion:reduce){#panel.glass-in,#panel.glass-out{animation:none}}@media(max-width:700px){#voiceCaption{bottom:70px;max-width:90vw;font-size:13px}}
+#panel{transform-origin:right center}#panel.glass-in{animation:glass-in .24s ease-out both}@keyframes glass-in{from{opacity:0;transform:translateX(18px) scale(.97)}to{opacity:1;transform:none}}#panel.glass-out{animation:glass-out .18s ease-in both}@keyframes glass-out{from{opacity:1;transform:none}to{opacity:0;transform:translateX(12px) scale(.98)}}.glasshead .paneltop{cursor:grab;touch-action:none}.glasshead .paneltop:active{cursor:grabbing}@media(prefers-reduced-motion:reduce){#panel.glass-in,#panel.glass-out{animation:none}}@media(max-width:700px){}
 
 .structure-toggle{display:flex;align-items:center;gap:8px;margin:8px 0}.structure-toggle input{accent-color:#6de4e1}#layerDetails{display:grid;gap:7px;margin-top:9px}.layer-description{padding:8px 10px;border-left:3px solid var(--layer-color);background:#a9dcf00c;border-radius:0 8px 8px 0}.layer-description b{display:block;color:#ecfaff;font-size:14px}.layer-description span{display:block;color:#bddeeb;font-size:13px;line-height:1.45}
 
@@ -61,8 +61,8 @@ aside{right:20px;top:78px;bottom:48px;width:368px;padding:16px 18px;background:l
 #museumInfo{background:#c5dae709;border:1px solid var(--ui-line);padding:12px;border-radius:12px}#museumInfo h3{font-size:17px}#museumInfo p{font-size:14px}
 #orbitScale,#pickLayer{background:#182737;border:1px solid var(--ui-line);color:#edf4f8;font:inherit;border-radius:9px}#music,#hands{width:100%}
 #intro{left:30px;top:102px}#intro .eyebrow{color:#b4c3d0;letter-spacing:.14em}#intro h1{font-size:clamp(30px,3.5vw,52px);font-weight:700;letter-spacing:-.02em}#intro p{color:#adbdcc;font-size:15px}#startIntro{background:#d1e9ec;color:#142c37;box-shadow:none;border:0}
-#tip{bottom:30px;left:25px;background:#121d2bc7;border:1px solid #c4d6e81a;font-size:11px;padding:8px 12px}footer{padding:7px 25px;font-size:9px;color:#92a1b1}#voiceCaption{background:#111d2ae8;border-color:var(--ui-line);bottom:67px}
-@media(max-width:700px){header{padding:10px 12px;gap:6px}.brand .logo{font-size:20px}.brand b{font-size:11px}.brand small{font-size:7px}.headerActions{gap:4px}.headerActions button{font-size:11px;padding:7px 6px}aside{right:10px;bottom:48px;top:auto;max-height:52vh;width:calc(100vw - 20px);padding:12px 14px}.glasshead{top:-12px;margin:-12px -14px 12px;padding:8px 14px 0}.institution img{width:39px;height:39px}.institution b{font-size:13px}.institution small{font-size:10px}.panel-nav button{padding:7px 4px}#intro{top:65px;left:14px}#intro h1{font-size:30px}#intro p{font-size:12px}#tip{bottom:9px;left:10px;max-width:calc(100vw - 20px)}#voiceCaption{bottom:56px}}
+#tip{bottom:30px;left:25px;background:#121d2bc7;border:1px solid #c4d6e81a;font-size:11px;padding:8px 12px}footer{padding:7px 25px;font-size:9px;color:#92a1b1}
+@media(max-width:700px){header{padding:10px 12px;gap:6px}.brand .logo{font-size:20px}.brand b{font-size:11px}.brand small{font-size:7px}.headerActions{gap:4px}.headerActions button{font-size:11px;padding:7px 6px}aside{right:10px;bottom:48px;top:auto;max-height:52vh;width:calc(100vw - 20px);padding:12px 14px}.glasshead{top:-12px;margin:-12px -14px 12px;padding:8px 14px 0}.institution img{width:39px;height:39px}.institution b{font-size:13px}.institution small{font-size:10px}.panel-nav button{padding:7px 4px}#intro{top:65px;left:14px}#intro h1{font-size:30px}#intro p{font-size:12px}#tip{bottom:9px;left:10px;max-width:calc(100vw - 20px)}}
 
 .glasshead{padding-bottom:10px}.glasshead .panel-nav{margin:0}.panel-page{padding-top:0}
 
@@ -79,10 +79,10 @@ aside{right:20px;top:78px;bottom:48px;width:368px;padding:16px 18px;background:l
 #primaryActions{position:sticky;bottom:-14px;margin:12px -16px -14px;padding:10px 16px 13px;background:#182635f5;border-top:1px solid #c4d6e82b;z-index:5;order:6}
 #primaryActions button{min-height:42px}#primaryActions #speak{background:#d1e9ec;color:#142c37;font-weight:700;border-color:transparent}
 #primaryActions #reset{background:#ffffff09}
-#voiceCaption{max-width:min(58vw,740px);font-size:17px;line-height:1.45}
+
 button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid #d2e9ee;outline-offset:3px}
 #layerLegend{font-size:12px}#layerDetails .layer-description{padding:9px 10px}
-@media(max-width:700px){#primaryActions{bottom:-12px;margin:12px -14px -12px;padding:9px 14px 12px}#voiceCaption{max-width:90vw;font-size:14px}}
+@media(max-width:700px){#primaryActions{bottom:-12px;margin:12px -14px -12px;padding:9px 14px 12px}}
 
 #layers .levels button{transition:none}#layers .levels button.active{background:#d1e9ec;color:#142c37;border-color:transparent}#layers .levels button:not(.active){color:#e5edf4}
 
@@ -97,4 +97,6 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 
 #loading{position:fixed;box-sizing:border-box;padding:28px;text-align:center;gap:14px;overflow:auto}#loading strong{font-size:24px}#loading p{max-width:min(85vw,580px);overflow-wrap:anywhere;color:#d4e5ed}#loading button{justify-self:center;max-width:90vw;padding:12px 18px;background:#d1e9ec;color:#132b36;border-radius:9px;font:inherit}
 
-body.vr-preview #panel,body.vr-preview #intro,body.vr-preview #voiceCaption,body.vr-preview footer,body.vr-preview #toggle,body.vr-preview #home{display:none!important}body.vr-preview #vrPreview{background:#d1e9ec;color:#132b36;border-color:#d1e9ec}body.vr-preview .tag::after{content:" · VR SIM"}body.vr-preview #space canvas{cursor:grab}
+body.vr-preview #panel,body.vr-preview #intro,body.vr-preview footer,body.vr-preview #toggle,body.vr-preview #home{display:none!important}body.vr-preview #vrPreview{background:#d1e9ec;color:#132b36;border-color:#d1e9ec}body.vr-preview .tag::after{content:" · VR SIM"}body.vr-preview #space canvas{cursor:grab}
+
+#toggle{display:grid;place-items:center;width:42px;height:42px;padding:0;border-radius:50%;background:#102b3a;border:1px solid #91e8e9;box-shadow:0 0 14px #60d9df66}#toggle span,#toggle span::before,#toggle span::after{display:block;width:17px;height:2px;border-radius:2px;background:#d8ffff;position:relative}#toggle span::before,#toggle span::after{content:"";position:absolute;left:0}#toggle span::before{top:-5px}#toggle span::after{top:5px}.paneltop{cursor:grab;touch-action:none}.paneltop:active{cursor:grabbing}
