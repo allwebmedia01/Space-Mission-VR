@@ -47,3 +47,6 @@ Adds the 17 user-supplied MP3 files (7 guide/mode clips and 10 body-specific int
 
 ## V4.8 - Desktop VR Preview
 VR Preview uses the actual XR floating panel, world layout, captions, navigation and comfort settings with a simulated monoscopic head camera. Mouse click selects UI or bodies; drag looks around; WASD/arrow keys translate, Q/E descend/ascend, Z/X rotate the selected body, H toggles the panel, R resets and Escape exits. Desktop HTML panels are hidden in preview. This is not stereoscopic rendering or a hardware tracking test. Real immersive WebXR remains available via Enter VR. Desktop browser tests exercised panel clicks, interiors, movement, settings and exit.
+
+## V4.9 - View rotation
+Right stick defaults to artificial yaw and pitch (pitch limited to 60 degrees in either direction). Click right thumbstick or switch in XR settings to restore vertical translation and planet rotation. Tracking rig pivots around the current head position without overriding tracked local pose; optional comfort vignette covers artificial turning. I/J/K/L replicate view rotation on VR Preview; Q/E retain vertical translation. Reset and destination changes restore the neutral orientation. Browser and mathematical tests passed; physical headset comfort remains unverified.

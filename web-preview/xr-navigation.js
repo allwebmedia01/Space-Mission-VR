@@ -36,3 +36,15 @@ export function safeTranslation(position,delta,center,radius){
 
 export function precisionFactor(enabled,layer,shift=false){return shift?.30:enabled&&layer===2?.45:1}
 export function comfortStrength(speed,enabled){return enabled?THREE.MathUtils.smoothstep(Math.abs(speed),.16,1.2)*.63:0}
+
+// Artificial view rotation belongs to the tracking rig, not the tracked headset.
+export function stepViewTurn(yaw,pitch,x,y,dt){
+ const t=THREE.MathUtils.clamp(dt,0,.05),axis=new THREE.Vector2(x,y).clampLength(0,1);
+ return {yaw:THREE.MathUtils.euclideanModulo(yaw-axis.x*t*.70+Math.PI,2*Math.PI)-Math.PI,pitch:THREE.MathUtils.clamp(pitch-axis.y*t*.44,-Math.PI/3,Math.PI/3)};
+}
+export function pivotViewRig(rig,pivot,yaw,pitch){
+ const next=new THREE.Quaternion().setFromEuler(new THREE.Euler(pitch,yaw,0,'YXZ'));
+ const delta=next.clone().multiply(rig.quaternion.clone().invert());
+ rig.position.sub(pivot).applyQuaternion(delta).add(pivot);rig.quaternion.copy(next);rig.updateMatrixWorld(true);
+ return delta;
+}
