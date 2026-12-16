@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {stickAxes,trackball,boundedDrift,MOVE_SPEEDS,movementRadius,smoothVelocity,safeTranslation,precisionFactor,comfortStrength} from './xr-navigation.js?v=42';
+import {stickAxes,trackball,boundedDrift,MOVE_SPEEDS,movementRadius,smoothVelocity,safeTranslation,precisionFactor,comfortStrength} from './xr-navigation.js?v=46';
 /** WebXR uses a stationary tracked camera. Only the world moves within a bounded radius. */
 export function setupXR({renderer,scene,camera,controls,overview,focus,bodies,button,choose,getState,setLayer,setStructure,reset,playVoice,toggleMusic,toggleEnergy,toggleNearby,toggleOrbits,toggleScale,toggleVisual,togglePause,toggleLight,toggleStorm,toggleSpatial,toggleEclipse,toggleFreeMove,changeMoveSpeed,togglePrecision,toggleComfort,toggleTour,toggleExhibit,nextVisitor,activity,onEnter,onExit}){
  renderer.xr.enabled=true;renderer.xr.setReferenceSpaceType('local');renderer.xr.setFramebufferScaleFactor(.78);
@@ -7,7 +7,7 @@ export function setupXR({renderer,scene,camera,controls,overview,focus,bodies,bu
  const vignette=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({uniforms:{strength:{value:0}},vertexShader:"varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}",fragmentShader:"uniform float strength;varying vec2 vUv;void main(){float r=length((vUv-.5)*2.);gl_FragColor=vec4(0.,0.,0.,strength*smoothstep(.42,1.14,r));}",transparent:true,depthTest:false,depthWrite:false,toneMapped:false}));vignette.frustumCulled=false;vignette.visible=false;vignette.renderOrder=90;vignette.raycast=()=>{};scene.add(vignette);
  const world=new THREE.Group();scene.add(world);world.add(overview,focus);
  const panel=new THREE.Group();scene.add(panel);panel.visible=false;
- const logo=new Image();logo.src="assets/logo.webp";logo.onload=()=>{signature="";if(active)draw()};document.fonts.load("700 35px Sarabun").then(()=>{signature="";if(active)draw()}).catch(()=>{});
+ const logo=new Image();logo.src="assets/logo.webp";logo.onload=()=>{signature="";if(active)draw()};document.fonts?.load?.("700 35px Sarabun")?.then(()=>{signature="";if(active)draw()}).catch(()=>{});
  const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=1024;const ctx=canvas.getContext('2d');
  const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
  const board=new THREE.Mesh(new THREE.PlaneGeometry(.84,.84),new THREE.MeshBasicMaterial({map:texture,transparent:true,depthWrite:false,depthTest:false,toneMapped:false,side:THREE.DoubleSide}));board.renderOrder=100;panel.add(board);
