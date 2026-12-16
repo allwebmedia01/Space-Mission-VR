@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import * as THREE from '../web-preview/vendor/three.module.js';
+import {stickAxes,trackball,boundedDrift} from '../web-preview/xr-navigation.js';
+assert.equal(stickAxes({axes:[0,0,.1,.1]}).length(),0);
+assert.equal(stickAxes({axes:[0,0,1,0]}).x,1);
+assert.equal(stickAxes({axes:[0,-1]}).y,-1);
+assert.equal(stickAxes(null).length(),0);
+const center=new THREE.Vector3(0,0,-6),a=new THREE.Ray(new THREE.Vector3(),new THREE.Vector3(0,0,-1)),b=new THREE.Ray(new THREE.Vector3(),new THREE.Vector3(.15,.1,-1).normalize());
+const first=trackball(a,center,2),second=trackball(b,center,2);
+assert.ok(first.distanceTo(new THREE.Vector3(0,0,1))<1e-6);
+assert.ok(first.angleTo(second)>.1);
+const rotation=new THREE.Quaternion().setFromUnitVectors(first,second);assert.ok(first.clone().applyQuaternion(rotation).distanceTo(second)<1e-6);
+const off=trackball(new THREE.Ray(new THREE.Vector3(),new THREE.Vector3(.9,0,-1).normalize()),center,2);assert.ok(Math.abs(off.length()-1)<1e-6);
+let p=new THREE.Vector3();for(let i=0;i<600;i++)p=boundedDrift(p,new THREE.Vector3(1,1,-1).normalize().multiplyScalar(.4),1/72);assert.ok(Math.abs(p.length()-1.5)<1e-6);
+const back=boundedDrift(p,p.clone().normalize().negate(),.05);assert.ok(back.length()<p.length());
+console.log('PASS stick dead zone, XR axes, fallback axes, trackball rotation, off-edge stability and bounded locomotion');

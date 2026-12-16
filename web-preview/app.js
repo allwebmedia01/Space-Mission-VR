@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {createHandInput} from './hand.js?v=21';
-import {setupXR} from './xr.js?v=22';
+import {setupXR} from './xr.js?v=23';
 import {setupAmbience} from './ambience.js?v=22';
 const $=id=>document.getElementById(id);
 const D=[
@@ -92,7 +92,7 @@ const webcam=createHandInput({button:$('hands'),video:$('handVideo'),status:$('h
 window.addEventListener('keydown',e=>{if(e.target.matches('input,textarea,select'))return;let k=e.key.toLowerCase();keys.add(k);if(e.repeat)return;if(k==='h')toggle();if(k==='r')$('reset').click();if(k==='escape')select(-1);if(k===' '){e.preventDefault();paused=!paused;toast(paused?'หยุดการโคจร':'เริ่มการโคจร')}});window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));window.addEventListener('blur',()=>keys.clear());
 let down=null;renderer.domElement.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY]});renderer.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5||selected>=0)return;const rc=new THREE.Raycaster();rc.setFromCamera(new THREE.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2),camera);const hit=rc.intersectObjects(meshes.map(x=>x.m))[0];if(hit)travelTo(hit.object.userData.body)});
 window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;layoutCamera();renderer.setSize(innerWidth,innerHeight)});
-function frame(t){const dt=Math.min((t-last)/1000,.05);last=t;for(let i=0;i<D.length;i++){if(i&&periods[i]&&!paused&&!transition)angle[i]+=dt*speed*0.25*Math.pow(365/periods[i],.45);if(i===4){const e=meshes[3].group.position;meshes[i].group.position.set(e.x+Math.cos(angle[i])*1.04,.08,e.z+Math.sin(angle[i])*1.04)}else meshes[i].group.position.set(Math.cos(angle[i])*orbits[i],0,Math.sin(angle[i])*orbits[i]);if(!paused)meshes[i].m.rotation.y+=dt*.1}if(model&&!paused&&layer!==2)model.rotation.y+=dt*.08;
+function frame(t){const dt=Math.min((t-last)/1000,.05);last=t;for(let i=0;i<D.length;i++){if(i&&periods[i]&&!paused&&!transition)angle[i]+=dt*speed*0.25*Math.pow(365/periods[i],.45);if(i===4){const e=meshes[3].group.position;meshes[i].group.position.set(e.x+Math.cos(angle[i])*1.04,.08,e.z+Math.sin(angle[i])*1.04)}else meshes[i].group.position.set(Math.cos(angle[i])*orbits[i],0,Math.sin(angle[i])*orbits[i]);if(!paused)meshes[i].m.rotation.y+=dt*.1}if(model&&!paused&&layer!==2&&!xr?.isManualRotation())model.rotation.y+=dt*.08;
  if(selected>=0&&!transition&&!xr?.isActive()){const v=new THREE.Vector3(Number(keys.has('d'))-Number(keys.has('a')),Number(keys.has('e'))-Number(keys.has('q')),Number(keys.has('s'))-Number(keys.has('w')));if(v.lengthSq()){v.normalize().multiplyScalar(dt*.45);moveBounded(v)}}if(xr?.isActive())xr.tick(dt);else if(transition)travelFrame(t);else controls.update();ambience.tick(dt);renderer.render(scene,camera);}
 const ambience=setupAmbience($('music'),$('musicVolume'),narration);
 xr=setupXR({renderer,scene,camera,controls,overview,focus,bodies:D,button:$('vr'),choose:select,getState:()=>({selected,layer,voice,music:ambience.enabled(),paused}),setLayer:i=>{if(selected>=0){layer=i;if(layer===2)resetCut();renderLayer();xr.refresh()}},reset:()=>{$('reset').click()},playVoice:()=>$('speak').click(),toggleMusic:ambience.toggle,onEnter:()=>{webcam.stop();transition=null;keys.clear()},onExit:()=>{resetCamera();updatePanel()}});
