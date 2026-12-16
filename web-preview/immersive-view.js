@@ -1,11 +1,15 @@
+import {arrivalProfile} from './arrival-profile.js?v=52';
 import * as THREE from 'three';
-import {stickAxes,trackball,boundedDrift,MOVE_SPEEDS,movementRadius,smoothVelocity,safeTranslation,precisionFactor,comfortStrength,stepViewTurn,pivotViewRig} from './xr-navigation.js?v=51';
+import {stickAxes,trackball,boundedDrift,MOVE_SPEEDS,movementRadius,smoothVelocity,safeTranslation,precisionFactor,comfortStrength,stepViewTurn,pivotViewRig} from './xr-navigation.js?v=52';
 /** WebXR uses a stationary tracked camera. Only the world moves within a bounded radius. */
 export function setupXR({renderer,scene,camera,controls,overview,focus,bodies,button,previewButton,previewMove,choose,getState,setLayer,setStructure,reset,playVoice,toggleMusic,toggleEnergy,toggleNearby,toggleOrbits,toggleScale,toggleVisual,togglePause,toggleLight,toggleStorm,toggleSpatial,toggleEclipse,toggleFreeMove,changeMoveSpeed,togglePrecision,toggleComfort,toggleTour,toggleExhibit,nextVisitor,activity,onEnter,onExit}){
  renderer.xr.enabled=true;renderer.xr.setReferenceSpaceType('local');renderer.xr.setFramebufferScaleFactor(.78);
  const rig=new THREE.Group();scene.add(rig);rig.add(camera);
  const vignette=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({uniforms:{strength:{value:0}},vertexShader:"varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}",fragmentShader:"uniform float strength;varying vec2 vUv;void main(){float r=length((vUv-.5)*2.);gl_FragColor=vec4(0.,0.,0.,strength*smoothstep(.42,1.14,r));}",transparent:true,depthTest:false,depthWrite:false,toneMapped:false}));vignette.frustumCulled=false;vignette.visible=false;vignette.renderOrder=90;vignette.raycast=()=>{};scene.add(vignette);
  const world=new THREE.Group();scene.add(world);world.add(overview,focus);
+ const journeyVeil=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({uniforms:{opacity:{value:0}},vertexShader:'void main(){gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:'uniform float opacity;void main(){gl_FragColor=vec4(0.018,0.035,0.055,opacity);}',transparent:true,depthTest:false,depthWrite:false,toneMapped:false}));journeyVeil.frustumCulled=false;journeyVeil.visible=false;journeyVeil.renderOrder=200;journeyVeil.raycast=()=>{};scene.add(journeyVeil);let journeyActive=false;const journeyOffset=new THREE.Vector3();
+ function setJourney(alpha,offset){journeyActive=true;journeyOffset.set(...offset);journeyVeil.material.uniforms.opacity.value=alpha;journeyVeil.visible=alpha>.001;world.position.copy(drift).add(journeyOffset)}
+ function clearJourney(){journeyActive=false;journeyVeil.visible=false;journeyOffset.set(0,0,0);world.position.copy(drift)}
  const panel=new THREE.Group();scene.add(panel);panel.visible=false;
  const logo=new Image();logo.src="assets/logo.webp";logo.onload=()=>{signature="";if(active)draw()};document.fonts?.load?.("700 35px Sarabun")?.then(()=>{signature="";if(active)draw()}).catch(()=>{});
  const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=1024;const ctx=canvas.getContext('2d');
@@ -69,7 +73,7 @@ export function setupXR({renderer,scene,camera,controls,overview,focus,bodies,bu
  function toggleLookMode(){lookMode=!lookMode;signature='';draw();activity?.()}
  function resetLook(){viewYaw=viewPitch=0;rig.position.set(0,0,0);rig.quaternion.identity();if(preview){previewEuler.set(0,0,0);camera.quaternion.identity()}rig.updateMatrixWorld(true);needsPlacement=true}
  function layout(){
-  const s=getState();world.position.copy(drift);overview.position.set(0,-.5,-4.5);overview.scale.setScalar(.085);focus.position.set(0,0,s.layer===1?-4.0:s.selected===7&&s.layer!==2?-7.6:-6.1);focus.scale.setScalar(.72);
+  const s=getState();world.position.copy(drift);overview.position.set(0,-.5,-4.5);overview.scale.setScalar(.085);focus.position.set(0,s.layer===0?arrivalProfile(s.selected).y:0,s.layer===1?-4.0:s.layer===2?-6.1:-arrivalProfile(s.selected).vr);focus.scale.setScalar(.72);
  }
  const reusableRay=new THREE.Raycaster();const bodyTargets=[],focusTargets=[];
  function collectPickable(root,out,bodyOnly){out.length=0;function walk(o){if(!o.visible||o.userData.nonInteractive)return;if((o.isMesh||o.isSprite)&&(!bodyOnly||o.userData.body!==undefined))out.push(o);for(const c of o.children)walk(c)}walk(root);return out}
@@ -90,7 +94,7 @@ export function setupXR({renderer,scene,camera,controls,overview,focus,bodies,bu
  }
  function release(input){input.drag=false;input.previous=null;input.grab=null;input.lastVector=null;input.panelGrab=null}
  function begin(input){
-  if(!active)return;activity?.();
+  if(!active||journeyActive)return;activity?.();
   const {rc,hit,kind}=probe(input.node);
   if(kind==='ui'){if(hit.object===tab)toggle();else if(hit.uv){const x=hit.uv.x*1024,y=(1-hit.uv.y)*1024;if(y<151&&!inputs.some(i=>i.panelGrab)){input.panelGrab={distance:hit.distance,offset:panel.position.clone().sub(hit.point)}}else regions.find(v=>x>=v.x&&x<=v.x+v.w&&y>=v.y&&y<=v.y+v.h)?.fn()}return}
   if(kind==='body'){choose(hit.object.userData.body);return}
@@ -154,7 +158,7 @@ export function setupXR({renderer,scene,camera,controls,overview,focus,bodies,bu
   active=true;renderer.xr.setFoveation?.(.7);const session=renderer.xr.getSession();if(session?.supportedFrameRates&&Array.from(session.supportedFrameRates).includes(72))session.updateTargetFrameRate?.(72).catch(()=>{});enterView();button.textContent='ออก VR';
  });
  function leaveView(){
-  active=false;resetLook();lookButtons.clear();vignette.visible=false;vignette.material.uniforms.strength.value=0;panel.visible=tab.visible=false;
+  active=false;clearJourney();resetLook();lookButtons.clear();vignette.visible=false;vignette.material.uniforms.strength.value=0;panel.visible=tab.visible=false;
   motionVelocity.set(0,0,0);world.position.set(0,0,0);overview.position.set(0,0,0);focus.position.set(0,0,0);overview.scale.setScalar(1);focus.scale.setScalar(1);
   inputs.forEach(i=>{release(i);i.cursor.visible=false});manualRotation=false;lastButtons.clear();controls.enabled=true;
   if(saved){camera.fov=saved.fov;camera.updateProjectionMatrix();camera.position.copy(saved.pos);camera.quaternion.copy(saved.quat);controls.target.copy(saved.target)}
@@ -165,15 +169,15 @@ export function setupXR({renderer,scene,camera,controls,overview,focus,bodies,bu
  function startPreview(){if(active)return;preview=true;document.body.classList.add('vr-preview');previewButton.textContent='ออก Preview';previewButton.setAttribute('aria-pressed','true');previewEuler.set(0,0,0);enterView();placeUI();needsPlacement=false}
  previewButton.addEventListener('click',()=>preview?exitPreview():startPreview());
  const dom=renderer.domElement;function mouseProbe(e){const r=dom.getBoundingClientRect();camera.updateMatrixWorld(true);scene.updateMatrixWorld(true);previewRay.setFromCamera(new THREE.Vector2((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2),camera);return probeRay(previewRay)}
- dom.addEventListener('pointerdown',e=>{if(!preview||e.button!==0)return;const hit=mouseProbe(e);previewDrag={x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,ui:hit.kind==='ui',panelGrab:hit.kind==='ui'&&hit.hit.object===board&&hit.hit.uv&&(1-hit.hit.uv.y)*1024<151?{distance:hit.hit.distance,offset:panel.position.clone().sub(hit.hit.point)}:null,moved:false};dom.setPointerCapture(e.pointerId);activity?.()});
- dom.addEventListener('pointermove',e=>{if(!preview)return;if(previewDrag){const d=previewDrag;if(Math.hypot(e.clientX-d.startX,e.clientY-d.startY)>5)d.moved=true;if(d.moved&&d.panelGrab){const h=mouseProbe(e),q=camera.getWorldQuaternion(new THREE.Quaternion()),p=camera.getWorldPosition(new THREE.Vector3());dragPanel(h.rc.ray.at(d.panelGrab.distance,new THREE.Vector3()).add(d.panelGrab.offset),p,q);activity?.()}else if(d.moved&&!d.ui){previewEuler.y-=(e.clientX-d.x)*.0035;previewEuler.x=THREE.MathUtils.clamp(previewEuler.x-(e.clientY-d.y)*.0035,-1.52,1.52);camera.quaternion.setFromEuler(previewEuler);activity?.()}d.x=e.clientX;d.y=e.clientY}else{const hit=mouseProbe(e);previewHover=hit.kind==='body'?hit.hit.object.userData.body:-1;dom.style.cursor=hit.kind==='ui'||hit.kind==='body'?'pointer':'grab'}});
- dom.addEventListener('pointerup',e=>{if(!preview||!previewDrag)return;const d=previewDrag;previewDrag=null;if(d.moved)return;const {hit,kind}=mouseProbe(e);if(kind==='ui'){if(hit.object===tab)toggle();else if(hit.uv){const x=hit.uv.x*1024,y=(1-hit.uv.y)*1024;regions.find(v=>x>=v.x&&x<=v.x+v.w&&y>=v.y&&y<=v.y+v.h)?.fn()}}else if(kind==='body')choose(hit.object.userData.body)});
+ dom.addEventListener('pointerdown',e=>{if(!preview||journeyActive||e.button!==0)return;const hit=mouseProbe(e);previewDrag={x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,ui:hit.kind==='ui',panelGrab:hit.kind==='ui'&&hit.hit.object===board&&hit.hit.uv&&(1-hit.hit.uv.y)*1024<151?{distance:hit.hit.distance,offset:panel.position.clone().sub(hit.hit.point)}:null,moved:false};dom.setPointerCapture(e.pointerId);activity?.()});
+ dom.addEventListener('pointermove',e=>{if(!preview||journeyActive)return;if(previewDrag){const d=previewDrag;if(Math.hypot(e.clientX-d.startX,e.clientY-d.startY)>5)d.moved=true;if(d.moved&&d.panelGrab){const h=mouseProbe(e),q=camera.getWorldQuaternion(new THREE.Quaternion()),p=camera.getWorldPosition(new THREE.Vector3());dragPanel(h.rc.ray.at(d.panelGrab.distance,new THREE.Vector3()).add(d.panelGrab.offset),p,q);activity?.()}else if(d.moved&&!d.ui){previewEuler.y-=(e.clientX-d.x)*.0035;previewEuler.x=THREE.MathUtils.clamp(previewEuler.x-(e.clientY-d.y)*.0035,-1.52,1.52);camera.quaternion.setFromEuler(previewEuler);activity?.()}d.x=e.clientX;d.y=e.clientY}else{const hit=mouseProbe(e);previewHover=hit.kind==='body'?hit.hit.object.userData.body:-1;dom.style.cursor=hit.kind==='ui'||hit.kind==='body'?'pointer':'grab'}});
+ dom.addEventListener('pointerup',e=>{if(!preview||journeyActive||!previewDrag)return;const d=previewDrag;previewDrag=null;if(d.moved)return;const {hit,kind}=mouseProbe(e);if(kind==='ui'){if(hit.object===tab)toggle();else if(hit.uv){const x=hit.uv.x*1024,y=(1-hit.uv.y)*1024;regions.find(v=>x>=v.x&&x<=v.x+v.w&&y>=v.y&&y<=v.y+v.h)?.fn()}}else if(kind==='body')choose(hit.object.userData.body)});
  for(const event of ['pointercancel','lostpointercapture'])dom.addEventListener(event,()=>previewDrag=null);
  dom.addEventListener('pointerleave',()=>previewHover=-1);
  support();
- return {isPreview:()=>preview,exitPreview,togglePanel:toggle,viewCamera:headCamera,resetPanel:()=>{if(active){panelOffset.copy(defaultPanelOffset);lookMode=true;page="explore";panelTarget=panelAlpha=1;panel.visible=true;placeUI();signature="";draw()}},hoveredBodies:()=>preview?[previewHover]:inputs.filter(i=>i.source&&i.node.visible).map(i=>i.hoverBody??-1),isActive:()=>active,isManualRotation:()=>active&&manualRotation,refresh:()=>{if(active){inputs.forEach(release);manualRotation=false;drift.set(0,0,0);motionVelocity.set(0,0,0);resetLook();layout();signature='';draw()}},tick:(dt)=>{
+ return {setJourney,clearJourney,isPreview:()=>preview,exitPreview,togglePanel:toggle,viewCamera:headCamera,resetPanel:()=>{if(active){panelOffset.copy(defaultPanelOffset);lookMode=true;page="explore";panelTarget=panelAlpha=1;panel.visible=true;placeUI();signature="";draw()}},hoveredBodies:()=>preview?[previewHover]:inputs.filter(i=>i.source&&i.node.visible).map(i=>i.hoverBody??-1),isActive:()=>active,isManualRotation:()=>active&&manualRotation,refresh:()=>{if(active){inputs.forEach(release);manualRotation=false;drift.set(0,0,0);motionVelocity.set(0,0,0);resetLook();layout();signature='';draw()}},tick:(dt)=>{
   if(!active)return;
-  if(needsPlacement){placeUI();needsPlacement=false}panelAlpha=THREE.MathUtils.lerp(panelAlpha,panelTarget,Math.min(1,dt*13));board.material.opacity=panelAlpha;panel.visible=panelTarget>0||panelAlpha>.015;
+  if(needsPlacement){placeUI();needsPlacement=false}panelAlpha=THREE.MathUtils.lerp(panelAlpha,panelTarget,Math.min(1,dt*13));board.material.opacity=panelAlpha;panel.visible=panelTarget>0||panelAlpha>.015;if(journeyActive){inputs.forEach(i=>{release(i);i.cursor.visible=false});motionVelocity.set(0,0,0);draw();return}
   const head=headCamera(),q=head.getWorldQuaternion(new THREE.Quaternion()),p=head.getWorldPosition(new THREE.Vector3());
   const forward=new THREE.Vector3(0,0,-1).applyQuaternion(q);forward.y=0;if(forward.lengthSq()<.001)forward.set(0,0,-1);else forward.normalize();
   const right=new THREE.Vector3().crossVectors(forward,new THREE.Vector3(0,1,0)).normalize();

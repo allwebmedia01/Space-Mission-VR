@@ -42,6 +42,7 @@ jobs:
           node tests/voice-guide-test.mjs
           node tests/view-turn-test.mjs
           node tests/lunar-pair-test.mjs
+          node tests/arrival-profile-test.mjs
           test -s web-preview/index.html
       - name: Publish changed files and verify HTTPS
         env:

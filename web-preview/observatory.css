@@ -100,3 +100,5 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 body.vr-preview #panel,body.vr-preview #intro,body.vr-preview footer,body.vr-preview #toggle,body.vr-preview #home{display:none!important}body.vr-preview #vrPreview{background:#d1e9ec;color:#132b36;border-color:#d1e9ec}body.vr-preview .tag::after{content:" · VR SIM"}body.vr-preview #space canvas{cursor:grab}
 
 #toggle{display:grid;place-items:center;width:42px;height:42px;padding:0;border-radius:50%;background:#102b3a;border:1px solid #91e8e9;box-shadow:0 0 14px #60d9df66}#toggle span,#toggle span::before,#toggle span::after{display:block;width:17px;height:2px;border-radius:2px;background:#d8ffff;position:relative}#toggle span::before,#toggle span::after{content:"";position:absolute;left:0}#toggle span::before{top:-5px}#toggle span::after{top:5px}.paneltop{cursor:grab;touch-action:none}.paneltop:active{cursor:grabbing}
+
+#travelVeil{position:fixed;inset:0;z-index:150;background:#05090e;opacity:0;pointer-events:auto}#travelVeil[hidden]{display:none}
