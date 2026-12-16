@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {stickAxes,trackball,boundedDrift} from './xr-navigation.js?v=23';
 /** WebXR uses a stationary tracked camera. Only the world moves within a bounded radius. */
-export function setupXR({renderer,scene,camera,controls,overview,focus,bodies,button,choose,getState,setLayer,setStructure,reset,playVoice,toggleMusic,onEnter,onExit}){
+export function setupXR({renderer,scene,camera,controls,overview,focus,bodies,button,choose,getState,setLayer,setStructure,reset,playVoice,toggleMusic,toggleEnergy,toggleNearby,onEnter,onExit}){
  renderer.xr.enabled=true;renderer.xr.setReferenceSpaceType('local');renderer.xr.setFramebufferScaleFactor(.85);
  const rig=new THREE.Group();scene.add(rig);rig.add(camera);
  const world=new THREE.Group();scene.add(world);world.add(overview,focus);
@@ -16,7 +16,7 @@ export function setupXR({renderer,scene,camera,controls,overview,focus,bodies,bu
  const cc=document.createElement("canvas");cc.width=1024;cc.height=180;const ct=cc.getContext("2d"),captionTex=new THREE.CanvasTexture(cc);captionTex.colorSpace=THREE.SRGBColorSpace;const captionPlane=new THREE.Mesh(new THREE.PlaneGeometry(1.24,.218),new THREE.MeshBasicMaterial({map:captionTex,transparent:true,depthWrite:false,depthTest:false,toneMapped:false}));captionPlane.visible=false;captionPlane.renderOrder=103;scene.add(captionPlane);let previousCaption="";
  let regions=[],active=false,signature='',needsPlacement=false,manualRotation=false,panelTarget=1,panelAlpha=1,drift=new THREE.Vector3(),inputs=[],saved=null,lastButtons=new Map();
  function draw(){
-  const s=getState(),sig=[s.selected,s.layer,s.voice,s.music,s.paused,s.caption,s.structureNames,s.structureChoice,s.structureSpread].join('|');if(sig===signature)return;signature=sig;regions=[];
+  const s=getState(),sig=[s.selected,s.layer,s.voice,s.music,s.paused,s.caption,s.structureNames,s.structureChoice,s.structureSpread,s.energySound,s.nearbyBodies].join('|');if(sig===signature)return;signature=sig;regions=[];
   ctx.clearRect(0,0,1024,1024);
   function rounded(x,y,w,h,r){ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,y,w,h,r);else ctx.rect(x,y,w,h)}
   const glass=ctx.createLinearGradient(0,0,1024,1024);glass.addColorStop(0,'rgba(34,82,112,.80)');glass.addColorStop(.52,'rgba(9,27,46,.85)');glass.addColorStop(1,'rgba(32,31,59,.78)');
@@ -37,7 +37,7 @@ export function setupXR({renderer,scene,camera,controls,overview,focus,bodies,bu
   box(34,752,465,52,'ภาพรวม',()=>choose(-1));box(517,752,465,52,'คืนตำแหน่ง',()=>{drift.set(0,0,0);reset()});
   box(34,814,465,52,s.voice?'หยุดบรรยาย':'ฟังความรู้',playVoice);box(517,814,465,52,s.music?'ปิดเสียงอวกาศ':'เปิดเสียงอวกาศ',toggleMusic);
   box(34,876,465,52,'ซ่อนแผงข้อมูล',()=>toggle());box(517,876,465,52,'ออกจาก VR',()=>renderer.xr.getSession()?.end());
-  text('จับหัวแผงเพื่อย้าย  •  ไกค้างหมุนดาว  •  แป้นจอยเลื่อนตัว',34,977,27,'#b9d8e8');texture.needsUpdate=true;
+  box(34,937,465,48,s.energySound?'ปิดเสียงพลังงาน':'เปิดเสียงพลังงาน',toggleEnergy,s.energySound);box(517,937,465,48,s.nearbyBodies?'ซ่อนดาวรอบข้าง':'แสดงดาวรอบข้าง',toggleNearby,s.nearbyBodies);texture.needsUpdate=true;
  }
  function placeUI(){
   const head=renderer.xr.getCamera();head.updateMatrixWorld(true);const q=head.getWorldQuaternion(new THREE.Quaternion()),p=head.getWorldPosition(new THREE.Vector3());
@@ -56,7 +56,7 @@ export function setupXR({renderer,scene,camera,controls,overview,focus,bodies,bu
   const ui=rc.intersectObjects(panelTarget&&panel.visible?[board,tab]:[tab],false)[0];
   if(ui)return {rc,hit:ui,kind:'ui'};
   if(getState().selected<0){const h=rc.intersectObjects(overview.children,true).find(x=>x.object.userData.body!==undefined);if(h)return {rc,hit:h,kind:'body'}}
-  else {const h=rc.intersectObjects(focus.children,true).find(x=>{let p=x.object;while(p&&p!==focus){if(!p.visible)return false;p=p.parent}return true});if(h)return {rc,hit:h,kind:'planet'}}
+  else {const h=rc.intersectObjects(focus.children,true).find(x=>{let p=x.object;while(p&&p!==focus){if(!p.visible)return false;p=p.parent}return true});if(h)return {rc,hit:h,kind:h.object.userData.body!==undefined?'body':'planet'}}
   return {rc,hit:null,kind:'none'};
  }
  function release(input){input.drag=false;input.previous=null;input.grab=null;input.lastVector=null;input.panelGrab=null}
