@@ -36,6 +36,8 @@ jobs:
           node tests/orbit-model-test.mjs
           node tests/xr-navigation-test.mjs
           node tests/visual-quality-test.mjs
+          node tests/free-movement-test.mjs
+          node tests/comfort-test.mjs
           test -s web-preview/index.html
       - name: Publish changed files and verify HTTPS
         env:

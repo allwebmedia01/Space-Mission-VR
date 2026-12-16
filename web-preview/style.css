@@ -85,3 +85,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 @media(max-width:700px){#primaryActions{bottom:-12px;margin:12px -14px -12px;padding:9px 14px 12px}#voiceCaption{max-width:90vw;font-size:14px}}
 
 #layers .levels button{transition:none}#layers .levels button.active{background:#d1e9ec;color:#142c37;border-color:transparent}#layers .levels button:not(.active){color:#e5edf4}
+
+/* Solar system only */
+.panel-nav{grid-template-columns:repeat(2,minmax(0,1fr))}
+
+#movementSettings output{float:right;color:#d1e9ec;font-size:12px}#movementSettings input[type=range]{width:100%;accent-color:#d1e9ec}.move-scale{display:flex;justify-content:space-between;color:#a4b6c6;font-size:11px;margin-top:2px}#movementSettings p{margin:7px 0;line-height:1.5}
+
+#movementSettings label:has(input[type=checkbox]){margin:8px 0}#movementSettings .small{line-height:1.55}

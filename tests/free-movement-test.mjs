@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import * as THREE from '../web-preview/vendor/three.module.js';
+import {MOVE_SPEEDS,movementRadius,smoothVelocity,safeTranslation,boundedDrift} from '../web-preview/xr-navigation.js';
+const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
+assert.deepEqual(MOVE_SPEEDS,[.25,.5,.85,1.2]);
+assert.equal(movementRadius(false,true),1.5);assert.equal(movementRadius(true,true),18);assert.equal(movementRadius(true,false),24);
+let v=V();smoothVelocity(v,V(1,0,0),.05);assert.ok(v.x>0&&v.x<1);for(let i=0;i<120;i++)smoothVelocity(v,V(1,0,0),1/72);assert.ok(v.x>.99);for(let i=0;i<60;i++)smoothVelocity(v,V(),1/72);assert.ok(v.length()<.001);
+const pos=V(0,0,3),center=V(),r=2.8;
+assert.equal(safeTranslation(pos,V(0,0,-1),center,r).length(),0);
+assert.equal(safeTranslation(pos,V(1,0,0),center,r).x,1);
+assert.equal(safeTranslation(pos,V(0,0,1),center,r).z,1);
+assert.ok(pos.clone().add(safeTranslation(pos,V(1,0,-2),center,r)).length()>=r);
+assert.ok(V(0,0,2).clone().add(safeTranslation(V(0,0,2),V(0,0,1),center,r)).length()>2);
+assert.equal(safeTranslation(V(0,0,2),V(0,0,-.1),center,r).length(),0);
+let p=V();for(let i=0;i<2000;i++)p=boundedDrift(p,V(1.2,0,0),.05,movementRadius(true,true));assert.ok(Math.abs(p.length()-18)<1e-6);
+console.log('PASS speed levels, smooth acceleration/braking, free/short bounds, collision sliding, escape from model');

@@ -18,3 +18,21 @@ export function trackball(ray,center,radius){
 export function boundedDrift(position,velocity,dt,radius=1.5){
  return position.clone().addScaledVector(velocity,Math.max(0,Math.min(dt,.05))).clampLength(0,radius);
 }
+
+// Movement speed is independent of simulation time; virtual distances are display units.
+export const MOVE_SPEEDS=[.25,.5,.85,1.2];
+export function movementRadius(free,xr,overview=false){return xr?(free?(overview?8:18):1.5):(free?(overview?60:24):1.5)}
+export function smoothVelocity(current,goal,dt){return current.lerp(goal,1-Math.exp(-Math.max(0,Math.min(.05,dt))*(goal.lengthSq()>1e-8?8:20)))}
+export function safeTranslation(position,delta,center,radius){
+ if(!center||radius<=0||delta.lengthSq()<1e-12)return delta.clone();
+ const radial=position.clone().sub(center),dist=radial.length();
+ if(dist<1e-8)return delta.clone();
+ const end=radial.clone().add(delta),t=THREE.MathUtils.clamp(-radial.dot(delta)/delta.lengthSq(),0,1);
+ if(dist<radius){return end.length()>dist?delta.clone():new THREE.Vector3()}
+ if(radial.clone().addScaledVector(delta,t).lengthSq()>=radius*radius)return delta.clone();
+ // Slide tangentially instead of entering a solid study model. Never move the tracked head.
+ const normal=radial.multiplyScalar(1/dist);return delta.clone().addScaledVector(normal,-Math.min(0,delta.dot(normal)));
+}
+
+export function precisionFactor(enabled,layer,shift=false){return shift?.30:enabled&&layer===2?.45:1}
+export function comfortStrength(speed,enabled){return enabled?THREE.MathUtils.smoothstep(Math.abs(speed),.16,1.2)*.63:0}

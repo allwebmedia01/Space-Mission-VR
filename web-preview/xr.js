@@ -1,9 +1,10 @@
 import * as THREE from 'three';
-import {stickAxes,trackball,boundedDrift} from './xr-navigation.js?v=23';
+import {stickAxes,trackball,boundedDrift,MOVE_SPEEDS,movementRadius,smoothVelocity,safeTranslation,precisionFactor,comfortStrength} from './xr-navigation.js?v=42';
 /** WebXR uses a stationary tracked camera. Only the world moves within a bounded radius. */
-export function setupXR({renderer,scene,camera,controls,overview,focus,bodies,button,choose,getState,setLayer,setStructure,reset,playVoice,toggleMusic,toggleEnergy,toggleNearby,toggleOrbits,toggleScale,toggleVisual,togglePause,toggleLight,toggleStorm,toggleSpatial,toggleEclipse,openMuseum,museumHit,museumSpot,toggleOuter,toggleTour,toggleExhibit,nextVisitor,activity,onEnter,onExit}){
+export function setupXR({renderer,scene,camera,controls,overview,focus,bodies,button,choose,getState,setLayer,setStructure,reset,playVoice,toggleMusic,toggleEnergy,toggleNearby,toggleOrbits,toggleScale,toggleVisual,togglePause,toggleLight,toggleStorm,toggleSpatial,toggleEclipse,toggleFreeMove,changeMoveSpeed,togglePrecision,toggleComfort,toggleTour,toggleExhibit,nextVisitor,activity,onEnter,onExit}){
  renderer.xr.enabled=true;renderer.xr.setReferenceSpaceType('local');renderer.xr.setFramebufferScaleFactor(.78);
  const rig=new THREE.Group();scene.add(rig);rig.add(camera);
+ const vignette=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({uniforms:{strength:{value:0}},vertexShader:"varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}",fragmentShader:"uniform float strength;varying vec2 vUv;void main(){float r=length((vUv-.5)*2.);gl_FragColor=vec4(0.,0.,0.,strength*smoothstep(.42,1.14,r));}",transparent:true,depthTest:false,depthWrite:false,toneMapped:false}));vignette.frustumCulled=false;vignette.visible=false;vignette.renderOrder=90;vignette.raycast=()=>{};scene.add(vignette);
  const world=new THREE.Group();scene.add(world);world.add(overview,focus);
  const panel=new THREE.Group();scene.add(panel);panel.visible=false;
  const logo=new Image();logo.src="assets/logo.webp";logo.onload=()=>{signature="";if(active)draw()};document.fonts.load("700 35px Sarabun").then(()=>{signature="";if(active)draw()}).catch(()=>{});
@@ -15,10 +16,10 @@ export function setupXR({renderer,scene,camera,controls,overview,focus,bodies,bu
  const tab=new THREE.Mesh(new THREE.PlaneGeometry(.38,.095),new THREE.MeshBasicMaterial({map:tabTex,transparent:true,depthTest:false,toneMapped:false,side:THREE.DoubleSide}));tab.renderOrder=101;scene.add(tab);tab.visible=false;
  const cc=document.createElement("canvas");cc.width=1024;cc.height=180;const ct=cc.getContext("2d"),captionTex=new THREE.CanvasTexture(cc);captionTex.colorSpace=THREE.SRGBColorSpace;const captionPlane=new THREE.Mesh(new THREE.PlaneGeometry(1.24,.218),new THREE.MeshBasicMaterial({map:captionTex,transparent:true,depthWrite:false,depthTest:false,toneMapped:false}));captionPlane.visible=false;captionPlane.renderOrder=103;scene.add(captionPlane);let previousCaption="";
  let regions=[],active=false,signature='',needsPlacement=false,manualRotation=false,panelTarget=1,panelAlpha=1,drift=new THREE.Vector3(),inputs=[],saved=null,lastButtons=new Map();
- let page='explore',lastMuseum='';const motionVelocity=new THREE.Vector3(),motionGoal=new THREE.Vector3();
+ let page='explore';const motionVelocity=new THREE.Vector3(),motionGoal=new THREE.Vector3(),planetCenter=new THREE.Vector3();
  function draw(){
-  const s=getState();if(s.museumId!==lastMuseum){page=s.museumId?'museum':'explore';lastMuseum=s.museumId}
-  const sig=[page,s.selected,s.layer,s.voice,s.music,s.paused,s.structureNames,s.structureChoice,s.structureSpread,s.energySound,s.nearbyBodies,s.orbitLines,s.orbitMode,s.energyVisual,s.sunLightMode,s.stormMode,s.spatialSound,s.eclipseKind,s.museumId,s.museumTitle,s.touring,s.exhibitMode,s.outerMode].join('|');if(sig===signature)return;signature=sig;regions=[];
+  const s=getState();
+  const sig=[page,s.selected,s.layer,s.voice,s.music,s.paused,s.structureNames,s.structureChoice,s.structureSpread,s.energySound,s.nearbyBodies,s.orbitLines,s.orbitMode,s.energyVisual,s.sunLightMode,s.stormMode,s.spatialSound,s.eclipseKind,s.freeMove,s.moveSpeedIndex,s.precisionMove,s.comfortVignette,s.touring,s.exhibitMode].join('|');if(sig===signature)return;signature=sig;regions=[];
   ctx.clearRect(0,0,1024,1024);
   function rounded(x,y,w,h,r){ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,y,w,h,r);else ctx.rect(x,y,w,h)}
   function text(t,x,y,size=32,col='#f2f5fa',bold=false,max=948){ctx.font=(bold?'700 ':'400 ')+size+'px Sarabun,sans-serif';ctx.fillStyle=col;ctx.fillText(t,x,y,max)}
@@ -28,8 +29,8 @@ export function setupXR({renderer,scene,camera,controls,overview,focus,bodies,bu
   const glass=ctx.createLinearGradient(0,0,1024,1024);glass.addColorStop(0,'rgba(34,49,65,.94)');glass.addColorStop(1,'rgba(12,21,33,.94)');rounded(8,8,1008,1008,36);ctx.fillStyle=glass;ctx.fill();ctx.strokeStyle='rgba(209,226,242,.38)';ctx.lineWidth=2;ctx.stroke();
   if(logo.complete&&logo.naturalWidth)ctx.drawImage(logo,36,29,93,93);
   text('ศูนย์วิทยาศาสตร์เพื่อการศึกษานครสวรรค์',150,63,34,'#f5f5f1',true,832);text('กรมส่งเสริมการเรียนรู้  ·  กระทรวงศึกษาธิการ',150,101,27,'#b6c6d5',false,832);
-  ['สำรวจดาว','จักรวาล','ตั้งค่า'].forEach((n,i)=>{const k=['explore','museum','settings'][i];box(38+i*320,154,308,62,n,()=>{page=k;signature='';draw()},page===k)});
-  const title=page==='settings'?'การตั้งค่า':s.museumId&&page==='museum'?s.museumTitle:s.selected<0?'ระบบสุริยะ':bodies[s.selected][0];
+  ['สำรวจดาว','ตั้งค่า'].forEach((n,i)=>{const k=['explore','settings'][i];box(38+i*480,154,468,62,n,()=>{page=k;signature='';draw()},page===k)});
+  const title=page==='settings'?'การตั้งค่า':s.selected<0?'ระบบสุริยะ':bodies[s.selected][0];
   text(title,38,277,46,'#fff',true);
   if(page==='explore'){
    if(s.selected<0){wrapText('เลือกดาวที่ต้องการสำรวจ หรือชี้ไปที่ดาวในอวกาศ',324,29,2)}
@@ -41,16 +42,12 @@ export function setupXR({renderer,scene,camera,controls,overview,focus,bodies,bu
    }else{heading('เลือกจุดหมาย',440);for(let i=0;i<10;i++)box(38+(i%2)*480,452+Math.floor(i/2)*52,468,46,bodies[i][0],()=>choose(i),s.selected===i)}
    if(s.selected>=0){heading('มุมมอง',722);['ทั้งดวง','ระยะใกล้','โครงสร้าง','บรรยากาศ'].forEach((n,i)=>box(38+i*240,735,228,61,n,()=>setLayer(i),s.layer===i))}
    else{box(38,735,948,61,'เริ่มทัวร์อัตโนมัติ',toggleTour,s.touring)}
-  }else if(page==='museum'){
-   wrapText(s.museumId?s.museumFact:'เลือกหัวข้อเรียนรู้ที่มีอยู่ในพิพิธภัณฑ์',324,28,4);
-   for(let j=0;j<s.museumTopics.length;j++){const d=s.museumTopics[j];box(38+(j%2)*480,480+Math.floor(j/2)*53,468,47,d[1],()=>openMuseum(d[0]),s.museumId===d[0])}
-   if(s.museumId){box(38,753,468,49,'จุดเรียนรู้',()=>museumSpot());box(518,753,468,49,'กลับระบบสุริยะ',()=>{page='explore';choose(-1)})}
   }else{
    heading('ภาพและการสำรวจ',323);
-   const controlsList=[['ดาวรอบข้าง',toggleNearby,s.nearbyBodies],['วงโคจร',toggleOrbits,s.orbitLines],['แสงดวงอาทิตย์',toggleLight,s.sunLightMode],['ภาพพลังงาน',toggleVisual,s.energyVisual],['การไหลของเมฆ',toggleStorm,s.stormMode],['แถบวัตถุ',toggleOuter,s.outerMode],['เสียงพลังงาน',toggleEnergy,s.energySound],['เสียงตามทิศ',toggleSpatial,s.spatialSound],[s.orbitMode==='scientific'?'ระยะ AU':'ระยะย่อ',toggleScale,s.orbitMode==='scientific'],[s.paused?'เล่นวงโคจร':'หยุดวงโคจร',togglePause,s.paused]];
-   controlsList.forEach((d,i)=>box(38+(i%2)*480,337+Math.floor(i/2)*54,468,48,...d));
-   box(38,610,948,54,['สาธิตอุปราคา: ปิด','สุริยุปราคา','จันทรุปราคา'][s.eclipseKind],toggleEclipse,!!s.eclipseKind);
-   heading('นิทรรศการ',704);box(38,716,308,58,s.touring?'หยุดทัวร์':'เริ่มทัวร์',toggleTour,s.touring);box(358,716,308,58,'รีเซ็ตอัตโนมัติ',toggleExhibit,s.exhibitMode);box(678,716,308,58,'ผู้ชมคนถัดไป',()=>{page='explore';nextVisitor()});
+   const controlsList=[['ดาวรอบข้าง',toggleNearby,s.nearbyBodies],['วงโคจร',toggleOrbits,s.orbitLines],['แสงดวงอาทิตย์',toggleLight,s.sunLightMode],['ภาพพลังงาน',toggleVisual,s.energyVisual],['การไหลของเมฆ',toggleStorm,s.stormMode],['เสียงพลังงาน',toggleEnergy,s.energySound],['เสียงตามทิศ',toggleSpatial,s.spatialSound],[s.orbitMode==='scientific'?'ระยะ AU':'ระยะย่อ',toggleScale,s.orbitMode==='scientific'],[s.paused?'เล่นวงโคจร':'หยุดวงโคจร',togglePause,s.paused],[s.freeMove?'ลอยตัวอิสระ':'ลอยตัวระยะสั้น',toggleFreeMove,s.freeMove],['เคลื่อนละเอียด',togglePrecision,s.precisionMove],['ลดขอบมุมมอง',toggleComfort,s.comfortVignette]];
+   controlsList.forEach((d,i)=>box(38+(i%2)*480,337+Math.floor(i/2)*45,468,40,...d));
+   box(38,610,948,48,['สาธิตอุปราคา: ปิด','สุริยุปราคา','จันทรุปราคา'][s.eclipseKind],toggleEclipse,!!s.eclipseKind);
+   box(38,667,135,49,'−',()=>changeMoveSpeed(-1));text('ความเร็ว '+MOVE_SPEEDS[s.moveSpeedIndex].toFixed(2)+' m/s',205,700,29,'#d1e9ec',true,610);box(851,667,135,49,'+',()=>changeMoveSpeed(1));heading('นิทรรศการ',748);box(38,758,308,48,s.touring?'หยุดทัวร์':'เริ่มทัวร์',toggleTour,s.touring);box(358,758,308,48,'รีเซ็ตอัตโนมัติ',toggleExhibit,s.exhibitMode);box(678,758,308,48,'ผู้ชมคนถัดไป',()=>{page='explore';nextVisitor()});
   }
   ctx.fillStyle='rgba(210,226,239,.15)';ctx.fillRect(38,825,948,2);
   box(38,846,308,60,'ภาพรวม',()=>{page='explore';choose(-1)});box(358,846,308,60,s.voice?'หยุดบรรยาย':'ฟังความรู้',playVoice,s.voice);box(678,846,308,60,'คืนตำแหน่ง',()=>{drift.set(0,0,0);reset()});
@@ -76,7 +73,7 @@ export function setupXR({renderer,scene,camera,controls,overview,focus,bodies,bu
   const ui=rc.intersectObjects(panelTarget&&panel.visible?[board,tab]:[tab],false)[0];
   if(ui)return {rc,hit:ui,kind:'ui'};
   const isVisible=(o,root)=>{for(let p=o;p;p=p.parent){if(!p.visible||p.userData.nonInteractive)return false;if(p===root)return true}return false};
-  const mh=museumHit?.(rc);if(mh)return {rc,hit:mh,kind:'hotspot'};const hits=[];
+  const hits=[];
   if(overview.visible)hits.push(...rc.intersectObjects(collectPickable(overview,bodyTargets,true),false).filter(h=>h.object.userData.body!==undefined&&isVisible(h.object,overview)).map(hit=>({rc,hit,kind:'body'})));
   if(focus.visible)hits.push(...rc.intersectObjects(collectPickable(focus,focusTargets,false),false).filter(h=>isVisible(h.object,focus)).map(hit=>({rc,hit,kind:'planet'})));
   hits.sort((a,b)=>a.hit.distance-b.hit.distance);if(hits.length)return hits[0];
@@ -87,14 +84,14 @@ export function setupXR({renderer,scene,camera,controls,overview,focus,bodies,bu
   if(!active)return;activity?.();
   const {rc,hit,kind}=probe(input.node);
   if(kind==='ui'){if(hit.object===tab)toggle();else if(hit.uv){const x=hit.uv.x*1024,y=(1-hit.uv.y)*1024;if(y<151&&!inputs.some(i=>i.panelGrab)){input.panelGrab={distance:hit.distance,offset:panel.position.clone().sub(hit.point)}}else regions.find(v=>x>=v.x&&x<=v.x+v.w&&y>=v.y&&y<=v.y+v.h)?.fn()}return}
-  if(kind==='hotspot'){museumSpot(hit.object.userData.hotspot);return}if(kind==='body'){choose(hit.object.userData.body);return}
+  if(kind==='body'){choose(hit.object.userData.body);return}
   if(kind==='planet'&&!inputs.some(i=>i.grab)){
    const model=focus.children[0];if(!model)return;
    const center=model.getWorldPosition(new THREE.Vector3()),radius=2.55*focus.scale.x*model.scale.x;
    input.grab=model;input.lastVector=trackball(rc.ray,center,radius);manualRotation=true;
    return;
   }
-  if(kind==='none'&&input.source?.hand&&getState().selected>=0){input.drag=true;input.previous=null}
+  if(kind==='none'&&input.source?.hand){input.drag=true;input.previous=null}
  }
  function rotateGrab(input){
   const obj=input.grab;if(!obj||obj.parent!==focus){release(input);return}
@@ -127,7 +124,7 @@ export function setupXR({renderer,scene,camera,controls,overview,focus,bodies,bu
   node.addEventListener('disconnected',()=>{input.source=null;release(input);line.visible=marker.visible=pointer.visible=false});
   node.addEventListener('selectstart',()=>begin(input));
   node.addEventListener('selectend',()=>release(input));
-  node.addEventListener('squeezestart',()=>{if(active&&getState().selected>=0&&!input.source?.hand){input.drag=true;input.previous=null}});
+  node.addEventListener('squeezestart',()=>{if(active&&!input.source?.hand){input.drag=true;input.previous=null}});
   node.addEventListener('squeezeend',()=>{input.drag=false;input.previous=null});
  }
  async function support(){
@@ -146,38 +143,39 @@ export function setupXR({renderer,scene,camera,controls,overview,focus,bodies,bu
   drift.set(0,0,0);motionVelocity.set(0,0,0);layout();panel.visible=true;panelTarget=panelAlpha=1;board.material.opacity=1;tab.visible=true;signature='';draw();needsPlacement=true;button.textContent='ออก VR';
  });
  renderer.xr.addEventListener('sessionend',()=>{
-  active=false;panel.visible=tab.visible=captionPlane.visible=false;
+  active=false;vignette.visible=false;vignette.material.uniforms.strength.value=0;panel.visible=tab.visible=captionPlane.visible=false;
   motionVelocity.set(0,0,0);world.position.set(0,0,0);overview.position.set(0,0,0);focus.position.set(0,0,0);overview.scale.setScalar(1);focus.scale.setScalar(1);
   inputs.forEach(i=>{release(i);i.cursor.visible=false});manualRotation=false;lastButtons.clear();controls.enabled=true;
   if(saved){camera.position.copy(saved.pos);camera.quaternion.copy(saved.quat);controls.target.copy(saved.target)}
   onExit?.();controls.update();support();
  });
  support();
- return {resetPanel:()=>{if(active){page="explore";panelTarget=panelAlpha=1;panel.visible=true;placeUI();signature="";draw()}},hoveredBodies:()=>inputs.filter(i=>i.source&&i.node.visible).map(i=>i.hoverBody??-1),isActive:()=>active,isManualRotation:()=>active&&manualRotation,refresh:()=>{if(active){inputs.forEach(release);manualRotation=false;drift.set(0,0,0);layout();signature='';draw()}},tick:(dt)=>{
+ return {resetPanel:()=>{if(active){page="explore";panelTarget=panelAlpha=1;panel.visible=true;placeUI();signature="";draw()}},hoveredBodies:()=>inputs.filter(i=>i.source&&i.node.visible).map(i=>i.hoverBody??-1),isActive:()=>active,isManualRotation:()=>active&&manualRotation,refresh:()=>{if(active){inputs.forEach(release);manualRotation=false;drift.set(0,0,0);motionVelocity.set(0,0,0);layout();signature='';draw()}},tick:(dt)=>{
   if(!active)return;
   if(needsPlacement){placeUI();needsPlacement=false}panelAlpha=THREE.MathUtils.lerp(panelAlpha,panelTarget,Math.min(1,dt*13));board.material.opacity=panelAlpha;panel.visible=panelTarget>0||panelAlpha>.015;
   const head=renderer.xr.getCamera(),q=head.getWorldQuaternion(new THREE.Quaternion()),p=head.getWorldPosition(new THREE.Vector3());
   const forward=new THREE.Vector3(0,0,-1).applyQuaternion(q);forward.y=0;if(forward.lengthSq()<.001)forward.set(0,0,-1);else forward.normalize();
   const right=new THREE.Vector3().crossVectors(forward,new THREE.Vector3(0,1,0)).normalize();
-  const move=new THREE.Vector3();
+  const move=new THREE.Vector3(),state=getState(),limit=movementRadius(state.freeMove,true,state.selected<0),moveSpeed=MOVE_SPEEDS[state.moveSpeedIndex]*precisionFactor(state.precisionMove,state.layer);
+  function moveWorld(delta){const candidate=drift.clone().add(delta).clampLength(0,limit),step=candidate.sub(drift);if(state.selected>=0){focus.getWorldPosition(planetCenter);const r=2.55*focus.scale.x*(focus.children[0]?.scale.x||1)+.25;step.copy(safeTranslation(p,step.clone().negate(),planetCenter,r).negate());if(drift.clone().add(step).length()>limit+1e-6)return}drift.add(step);world.position.copy(drift)}
   for(const input of inputs){
    const source=input.source;if(!source||!input.node.visible){release(input);input.hoverBody=-1;input.cursor.visible=false;continue}
    const pad=source.gamepad,press=!!pad?.buttons?.[5]?.pressed;const was=lastButtons.get(input);if(press&&!was)toggle();lastButtons.set(input,press);
    const stick=stickAxes(pad);if(stick.lengthSq()>.001||press)activity?.();
-   if(getState().selected>=0&&!input.grab&&!input.panelGrab){
+   if(!input.grab&&!input.panelGrab){
     if(source.handedness==='right'){move.y-=stick.y;const model=focus.children[0];if(model&&Math.abs(stick.x)>.001){model.rotateOnWorldAxis(new THREE.Vector3(0,1,0),-stick.x*.65*dt);manualRotation=true}}
     else{move.addScaledVector(right,stick.x);move.addScaledVector(forward,-stick.y)}
    }
    if(input.grab)rotateGrab(input);if(input.panelGrab){const rc=rayFor(input.node);const target=rc.ray.at(input.panelGrab.distance,new THREE.Vector3()).add(input.panelGrab.offset);const relative=target.sub(p).clampLength(.65,2.2);panel.position.lerp(p.clone().add(relative),Math.min(1,dt*18));panel.quaternion.copy(q)}
-   if(input.drag&&!input.panelGrab&&getState().selected>=0){
+   if(input.drag&&!input.panelGrab){
     const joint=source.hand?input.hand.joints?.['index-finger-tip']:null;
     const obj=joint?.visible?joint:input.node,point=obj.getWorldPosition(new THREE.Vector3());
-    if(input.previous){const delta=point.clone().sub(input.previous).multiplyScalar(.8).clampLength(0,.35*dt);drift.add(delta).clampLength(0,1.5);world.position.copy(drift)}input.previous=point;
+    if(input.previous){const delta=point.clone().sub(input.previous).multiplyScalar(.8*moveSpeed/.5).clampLength(0,moveSpeed*dt);moveWorld(delta)}input.previous=point;
    }
    cursor(input);
   }
   // Moving the world in the opposite direction translates the viewpoint without changing tracked pose.
-  motionGoal.copy(move).clampLength(0,1).multiplyScalar(-.34);motionVelocity.lerp(motionGoal,1-Math.exp(-dt*(move.lengthSq()>0?10:24)));if(motionVelocity.lengthSq()<.00001)motionVelocity.set(0,0,0);if(motionVelocity.lengthSq()>0){drift.copy(boundedDrift(drift,motionVelocity,dt));world.position.copy(drift)}
+  motionGoal.copy(move).clampLength(0,1).multiplyScalar(-moveSpeed);smoothVelocity(motionVelocity,motionGoal,dt);if(motionVelocity.lengthSq()<.00001)motionVelocity.set(0,0,0);if(motionVelocity.lengthSq()>0)moveWorld(motionVelocity.clone().multiplyScalar(dt));const vu=vignette.material.uniforms.strength;vu.value=THREE.MathUtils.lerp(vu.value,comfortStrength(motionVelocity.length(),state.comfortVignette),1-Math.exp(-dt*9));vignette.visible=vu.value>.005;
   tab.position.copy(p).add(new THREE.Vector3(-.40,-.42,-1.04).applyQuaternion(q));tab.quaternion.copy(q);
   const caption=getState().caption||"";captionPlane.visible=!!caption;if(caption){captionPlane.position.copy(p).add(new THREE.Vector3(0,-.48,-1.65).applyQuaternion(q));captionPlane.quaternion.copy(q);if(caption!==previousCaption){previousCaption=caption;ct.clearRect(0,0,1024,180);ct.fillStyle="rgba(6,19,32,.82)";ct.beginPath();ct.roundRect(8,8,1008,164,20);ct.fill();ct.font="36px Sarabun,sans-serif";ct.fillStyle="#edfaff";ct.textAlign="center";let line="",yy=50;const words=typeof Intl.Segmenter==="function"?new Intl.Segmenter("th",{granularity:"word"}).segment(caption):Array.from(caption,segment=>({segment}));for(const {segment} of words){if(ct.measureText(line+segment).width>960&&line){ct.fillText(line,512,yy);yy+=42;line=""}line+=segment}if(line)ct.fillText(line,512,yy);captionTex.needsUpdate=true}}else previousCaption="";
   draw();
