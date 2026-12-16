@@ -10,10 +10,10 @@ import {buildEnergyVisual} from './energy-visual.js?v=28';
 import {TILT,SPIN,rotationRate,makeNightLights,makeStorm} from './living-universe.js?v=36';
 import {createEclipseDemo} from './eclipse-demo.js?v=29';
 import {createExhibition} from './exhibition.js?v=40';
-import {createVisualQuality,qualityStep} from './visual-quality.js?v=43';
+import {createVisualQuality,qualityStep} from './visual-quality.js?v=44';
 import {VOICE_LEVELS} from './voice-levels.js?v=36';
 import {interiors,makeInteriorMaterial,updateInterior} from './interior-model.js?v=39';
-import {makeSolarAtmosphere,updateSolarAtmosphere} from './solar-atmosphere.js?v=43';
+import {makeSolarAtmosphere,updateSolarAtmosphere} from './solar-atmosphere.js?v=44';
 import {MOVE_SPEEDS,movementRadius,smoothVelocity,safeTranslation,precisionFactor} from './xr-navigation.js?v=42';
 const $=id=>document.getElementById(id);
 const D=[
