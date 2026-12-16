@@ -1,0 +1,2 @@
+# Offline WebXR test APK
+Bundles the current web-preview assets and launches Meta Quest Browser on loopback 127.0.0.1:8765. No internet or PC required after installation, subject to actual headset tests. This is a browser-based offline prototype, not native OpenXR. Start app, select Enter VR in browser. Foreground service maintains local asset server. Stop server from launcher after use. Debug/test signing key generated per CI run; uninstall previous test build if signature differs. Native Godot APK remains separate. No changes to existing web code.
