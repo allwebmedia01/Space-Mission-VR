@@ -13,3 +13,15 @@ export function point(i,mean,mode='exhibition'){
  const x=a*(Math.cos(E)-e),z=a*Math.sqrt(1-e*e)*Math.sin(E);
  return [x,z*Math.sin(inc),z*Math.cos(inc)];
 }
+
+// Local Earth-Moon teaching frame: physical diameter ratio in both modes.
+// Scientific mode also preserves mean separation relative to body size.
+export const LUNAR_DIAMETER_RATIO=3475/12756;
+export const LUNAR_DISTANCE_KM=384400;
+export function lunarPairRadii(mode='exhibition'){
+ const earth=mode==='scientific'?radius(4,mode)*12756/(2*LUNAR_DISTANCE_KM):.58;
+ return {earth,moon:earth*LUNAR_DIAMETER_RATIO};
+}
+export function lunarFacing(mean){return -mean}
+export function isLunarPair(selected,layer){return selected===4&&(layer===0||layer===3)}
+export const OVERVIEW_TILT=Math.PI/6;

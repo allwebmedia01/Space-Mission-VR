@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {stickAxes,trackball,boundedDrift,MOVE_SPEEDS,movementRadius,smoothVelocity,safeTranslation,precisionFactor,comfortStrength,stepViewTurn,pivotViewRig} from './xr-navigation.js?v=50';
+import {stickAxes,trackball,boundedDrift,MOVE_SPEEDS,movementRadius,smoothVelocity,safeTranslation,precisionFactor,comfortStrength,stepViewTurn,pivotViewRig} from './xr-navigation.js?v=51';
 /** WebXR uses a stationary tracked camera. Only the world moves within a bounded radius. */
 export function setupXR({renderer,scene,camera,controls,overview,focus,bodies,button,previewButton,previewMove,choose,getState,setLayer,setStructure,reset,playVoice,toggleMusic,toggleEnergy,toggleNearby,toggleOrbits,toggleScale,toggleVisual,togglePause,toggleLight,toggleStorm,toggleSpatial,toggleEclipse,toggleFreeMove,changeMoveSpeed,togglePrecision,toggleComfort,toggleTour,toggleExhibit,nextVisitor,activity,onEnter,onExit}){
  renderer.xr.enabled=true;renderer.xr.setReferenceSpaceType('local');renderer.xr.setFramebufferScaleFactor(.78);
@@ -40,7 +40,7 @@ export function setupXR({renderer,scene,camera,controls,overview,focus,bodies,bu
   text(title,38,277,46,'#fff',true);
   if(page==='explore'){
    if(s.selected<0){wrapText('เลือกดาวที่ต้องการสำรวจ หรือชี้ไปที่ดาวในอวกาศ',324,29,2)}
-   else{wrapText(bodies[s.selected][9],324,28,3)}
+   else{wrapText(s.lunarPair?(s.orbitMode==='scientific'?'ดวงจันทร์โคจรรอบโลก · ขนาดและระยะตามสัดส่วนจริง':'ดวงจันทร์โคจรรอบโลก · ขนาดจริงเทียบโลก ย่อระยะเพื่อการศึกษา'):bodies[s.selected][9],324,28,3)}
    if(s.selected>=0&&s.layer===2){
     heading('โครงสร้างภายใน',440);const d=bodies[s.selected];for(let j=0;j<d[10].length;j++)box(38+(j%2)*480,454+Math.floor(j/2)*60,468,54,d[10][j],()=>setStructure(s.structureChoice===j?-1:j),s.structureChoice===j);
     box(38,574,468,54,'ทุกชั้น',()=>setStructure(-1),s.structureChoice<0);box(518,574,468,54,s.structureSpread>0?'รวมชั้น':'แยกชั้น',()=>setStructure('spread'),s.structureSpread>0);

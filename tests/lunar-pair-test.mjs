@@ -1,0 +1,4 @@
+import assert from 'node:assert/strict';
+import {radius,point,lunarPairRadii,lunarFacing,isLunarPair,LUNAR_DIAMETER_RATIO,LUNAR_DISTANCE_KM,OVERVIEW_TILT} from '../web-preview/orbit-model.js';
+for(const mode of ['exhibition','scientific']){const r=lunarPairRadii(mode);assert.ok(Math.abs(r.moon/r.earth-LUNAR_DIAMETER_RATIO)<1e-12);if(mode==='scientific')assert.ok(Math.abs(radius(4,mode)/r.earth-LUNAR_DISTANCE_KM/(12756/2))<1e-10);for(let n=0;n<360;n++){const p=point(4,n*Math.PI/180,mode);assert.ok(Math.hypot(...p)>r.earth+r.moon)}}
+assert.equal(lunarFacing(Math.PI/2),-Math.PI/2);assert.ok(isLunarPair(4,0)&&isLunarPair(4,3)&&!isLunarPair(4,1)&&!isLunarPair(4,2)&&!isLunarPair(3,0));assert.equal(OVERVIEW_TILT,Math.PI/6);console.log('PASS Earth/Moon diameter ratio, real separation, orbital path and high overview');
