@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import {stickAxes,trackball,boundedDrift} from './xr-navigation.js?v=23';
 /** WebXR uses a stationary tracked camera. Only the world moves within a bounded radius. */
-export function setupXR({renderer,scene,camera,controls,overview,focus,bodies,button,choose,getState,setLayer,setStructure,reset,playVoice,toggleMusic,toggleEnergy,toggleNearby,toggleOrbits,toggleScale,toggleVisual,togglePause,toggleLight,toggleSatellites,toggleStorm,toggleSpatial,toggleEclipse,onEnter,onExit}){
- renderer.xr.enabled=true;renderer.xr.setReferenceSpaceType('local');renderer.xr.setFramebufferScaleFactor(.85);
+export function setupXR({renderer,scene,camera,controls,overview,focus,bodies,button,choose,getState,setLayer,setStructure,reset,playVoice,toggleMusic,toggleEnergy,toggleNearby,toggleOrbits,toggleScale,toggleVisual,togglePause,toggleLight,toggleSatellites,toggleStorm,toggleSpatial,toggleEclipse,openMuseum,museumHit,museumSpot,toggleOuter,toggleTour,toggleExhibit,nextVisitor,activity,onEnter,onExit}){
+ renderer.xr.enabled=true;renderer.xr.setReferenceSpaceType('local');renderer.xr.setFramebufferScaleFactor(.78);
  const rig=new THREE.Group();scene.add(rig);rig.add(camera);
  const world=new THREE.Group();scene.add(world);world.add(overview,focus);
  const panel=new THREE.Group();scene.add(panel);panel.visible=false;
@@ -15,8 +15,8 @@ export function setupXR({renderer,scene,camera,controls,overview,focus,bodies,bu
  const tab=new THREE.Mesh(new THREE.PlaneGeometry(.38,.095),new THREE.MeshBasicMaterial({map:tabTex,transparent:true,depthTest:false,toneMapped:false,side:THREE.DoubleSide}));tab.renderOrder=101;scene.add(tab);tab.visible=false;
  const cc=document.createElement("canvas");cc.width=1024;cc.height=180;const ct=cc.getContext("2d"),captionTex=new THREE.CanvasTexture(cc);captionTex.colorSpace=THREE.SRGBColorSpace;const captionPlane=new THREE.Mesh(new THREE.PlaneGeometry(1.24,.218),new THREE.MeshBasicMaterial({map:captionTex,transparent:true,depthWrite:false,depthTest:false,toneMapped:false}));captionPlane.visible=false;captionPlane.renderOrder=103;scene.add(captionPlane);let previousCaption="";
  let regions=[],active=false,signature='',needsPlacement=false,manualRotation=false,panelTarget=1,panelAlpha=1,drift=new THREE.Vector3(),inputs=[],saved=null,lastButtons=new Map();
- let sciencePage=false;function draw(){
-  const s=getState(),sig=[s.selected,s.layer,s.voice,s.music,s.paused,s.caption,s.structureNames,s.structureChoice,s.structureSpread,s.energySound,s.nearbyBodies,s.orbitLines,s.orbitMode,s.energyVisual,s.sunLightMode,s.satelliteMode,s.stormMode,s.spatialSound,s.eclipseKind,sciencePage].join('|');if(sig===signature)return;signature=sig;regions=[];
+ let sciencePage=false,museumPage=false;function draw(){
+  const s=getState(),sig=[s.selected,s.layer,s.voice,s.music,s.paused,s.caption,s.structureNames,s.structureChoice,s.structureSpread,s.energySound,s.nearbyBodies,s.orbitLines,s.orbitMode,s.energyVisual,s.sunLightMode,s.satelliteMode,s.stormMode,s.spatialSound,s.eclipseKind,sciencePage,museumPage,s.museumId,s.museumTitle,s.touring,s.exhibitMode,s.outerMode].join('|');if(sig===signature)return;signature=sig;regions=[];
   ctx.clearRect(0,0,1024,1024);
   function rounded(x,y,w,h,r){ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,y,w,h,r);else ctx.rect(x,y,w,h)}
   const glass=ctx.createLinearGradient(0,0,1024,1024);glass.addColorStop(0,'rgba(34,82,112,.80)');glass.addColorStop(.52,'rgba(9,27,46,.85)');glass.addColorStop(1,'rgba(32,31,59,.78)');
@@ -29,12 +29,12 @@ export function setupXR({renderer,scene,camera,controls,overview,focus,bodies,bu
   text('ศูนย์วิทยาศาสตร์เพื่อการศึกษานครสวรรค์',160,60,35,'#fff0cb',true);
   text('กรมส่งเสริมการเรียนรู้ • กระทรวงศึกษาธิการ',160,100,28,'#d6e9f4');
   ctx.fillStyle='rgba(186,225,240,.28)';ctx.fillRect(34,151,956,2);
-  text(s.selected<0?'ระบบสุริยะ':bodies[s.selected][0],34,201,46,'#f3faff',true);box(740,164,250,49,s.paused?'เล่นวงโคจร':'หยุดวงโคจร',togglePause,s.paused);
-  const fact=s.selected<0?'เลือกดาวด้วยการชี้และกดไก หรือจีบนิ้ว':bodies[s.selected][9];
+  text(s.museumId?s.museumTitle:s.selected<0?'ระบบสุริยะ':bodies[s.selected][0],34,201,39,'#f3faff',true);box(740,164,250,49,s.paused?'เล่นวงโคจร':'หยุดวงโคจร',togglePause,s.paused);
+  const fact=s.museumId?s.museumFact:s.selected<0?'เลือกดาวด้วยการชี้และกดไก หรือจีบนิ้ว':bodies[s.selected][9];
   const wrap=typeof Intl.Segmenter==='function'?new Intl.Segmenter('th',{granularity:'word'}):{segment:s=>Array.from(s,segment=>({segment}))};let line='',yy=238;ctx.font='28px Sarabun, sans-serif';for(const item of wrap.segment(fact)){if(ctx.measureText(line+item.segment).width>950&&line){text(line,34,yy,28);yy+=35;line=''}line+=item.segment}if(line)text(line,34,yy,28);
-  if(sciencePage){box(34,325,465,54,"แสงตามดวงอาทิตย์",toggleLight,s.sunLightMode);box(517,325,465,54,"ดวงจันทร์บริวาร",toggleSatellites,s.satelliteMode);box(34,389,465,54,"ภาพการไหลของเมฆ",toggleStorm,s.stormMode);box(517,389,465,54,"เสียงตามทิศ / ระยะ",toggleSpatial,s.spatialSound);box(34,453,948,54,["สาธิตอุปราคา: ปิด","สุริยุปราคา","จันทรุปราคา"][s.eclipseKind],toggleEclipse,!!s.eclipseKind);text(s.eclipseKind===1?"ดวงจันทร์อยู่ระหว่างดวงอาทิตย์กับโลก":s.eclipseKind===2?"โลกอยู่ระหว่างดวงอาทิตย์กับดวงจันทร์":"แบบจำลองปรากฏการณ์ ไม่ใช่มาตราส่วนจริง",34,550,29,"#b9dce9");box(34,565,465,48,"กลับเมนูดาว",()=>{sciencePage=false});box(517,565,465,48,"ภาพพลังงาน",toggleVisual,s.energyVisual);}else if(s.selected>=0&&s.layer===2){const d=bodies[s.selected];text('โครงสร้างภายใน • แบบจำลองไม่ใช่มาตราส่วนจริง',34,335,28,'#b9dce9');for(let j=0;j<d[10].length;j++){box(34+(j%2)*483,350+Math.floor(j/2)*65,465,55,d[10][j],()=>setStructure(s.structureChoice===j?-1:j),s.structureChoice===j)}box(34,486,465,54,'ทุกชั้น',()=>setStructure(-1),s.structureChoice<0);box(517,486,465,54,s.structureSpread>0?'รวมชั้น':'แยกชั้น',()=>setStructure('spread'),s.structureSpread>0);box(34,552,465,54,s.structureNames?'ซ่อนชื่อชั้น':'แสดงชื่อชั้น',()=>setStructure('toggle'),s.structureNames);box(517,552,465,54,'เลือกดาวอื่น',()=>choose(-1))}else for(let i=0;i<10;i++)box(34+(i%2)*483,325+Math.floor(i/2)*58,465,49,bodies[i][0],()=>choose(i),s.selected===i);
-  ['ทั้งดวง','ระยะใกล้','โครงสร้าง','บรรยากาศ'].forEach((n,i)=>box(34+(i%2)*483,628+Math.floor(i/2)*60,465,50,n,()=>setLayer(i),s.layer===i&&s.selected>=0));
-  box(34,752,465,52,'ภาพรวม',()=>choose(-1));box(517,752,465,52,'คืนตำแหน่ง',()=>{drift.set(0,0,0);reset()});
+  if(museumPage||s.museumId){for(let j=0;j<s.museumTopics.length;j++){const d=s.museumTopics[j];box(34+(j%2)*483,325+Math.floor(j/2)*55,465,47,d[1],()=>openMuseum(d[0]),s.museumId===d[0])}box(34,608,465,48,"จุดเรียนรู้",()=>museumSpot());box(517,608,465,48,"แถบวัตถุ",toggleOuter,s.outerMode);box(34,664,465,48,s.touring?"หยุดทัวร์":"เริ่มทัวร์",toggleTour,s.touring);box(517,664,465,48,"รีเซ็ตนิทรรศการ",toggleExhibit,s.exhibitMode);box(34,720,465,48,"ผู้ชมคนถัดไป",()=>{museumPage=false;nextVisitor()});box(517,720,465,48,"กลับระบบสุริยะ",()=>{museumPage=false;choose(-1)})}else if(sciencePage){box(34,325,465,54,"แสงตามดวงอาทิตย์",toggleLight,s.sunLightMode);box(517,325,465,54,"ดวงจันทร์บริวาร",toggleSatellites,s.satelliteMode);box(34,389,465,54,"ภาพการไหลของเมฆ",toggleStorm,s.stormMode);box(517,389,465,54,"เสียงตามทิศ / ระยะ",toggleSpatial,s.spatialSound);box(34,453,948,54,["สาธิตอุปราคา: ปิด","สุริยุปราคา","จันทรุปราคา"][s.eclipseKind],toggleEclipse,!!s.eclipseKind);box(34,513,948,45,"พิพิธภัณฑ์จักรวาล / ทัวร์",()=>{museumPage=true});box(34,565,465,48,"กลับเมนูดาว",()=>{sciencePage=false});box(517,565,465,48,"ภาพพลังงาน",toggleVisual,s.energyVisual);}else if(s.selected>=0&&s.layer===2){const d=bodies[s.selected];text('โครงสร้างภายใน • แบบจำลองไม่ใช่มาตราส่วนจริง',34,335,28,'#b9dce9');for(let j=0;j<d[10].length;j++){box(34+(j%2)*483,350+Math.floor(j/2)*65,465,55,d[10][j],()=>setStructure(s.structureChoice===j?-1:j),s.structureChoice===j)}box(34,486,465,54,'ทุกชั้น',()=>setStructure(-1),s.structureChoice<0);box(517,486,465,54,s.structureSpread>0?'รวมชั้น':'แยกชั้น',()=>setStructure('spread'),s.structureSpread>0);box(34,552,465,54,s.structureNames?'ซ่อนชื่อชั้น':'แสดงชื่อชั้น',()=>setStructure('toggle'),s.structureNames);box(517,552,465,54,'เลือกดาวอื่น',()=>choose(-1))}else for(let i=0;i<10;i++)box(34+(i%2)*483,325+Math.floor(i/2)*58,465,49,bodies[i][0],()=>choose(i),s.selected===i);
+  if(!museumPage&&!s.museumId)['ทั้งดวง','ระยะใกล้','โครงสร้าง','บรรยากาศ'].forEach((n,i)=>box(34+(i%2)*483,628+Math.floor(i/2)*60,465,50,n,()=>setLayer(i),s.layer===i&&s.selected>=0));
+  if(!museumPage&&!s.museumId)box(34,752,465,52,'ภาพรวม',()=>choose(-1));if(!museumPage&&!s.museumId)box(517,752,465,52,'คืนตำแหน่ง',()=>{drift.set(0,0,0);reset()});
   box(34,814,465,52,s.voice?'หยุดบรรยาย':'ฟังความรู้',playVoice);box(517,814,465,52,s.music?'ปิดเสียงอวกาศ':'เปิดเสียงอวกาศ',toggleMusic);
   box(34,876,465,52,'ซ่อนแผงข้อมูล',()=>toggle());box(517,876,465,52,'ออกจาก VR',()=>renderer.xr.getSession()?.end());
   box(34,937,180,48,'เสียง',toggleEnergy,s.energySound);box(222,937,180,48,'ดาวอื่น',toggleNearby,s.nearbyBodies);box(410,937,180,48,'วงโคจร',toggleOrbits,s.orbitLines);box(598,937,180,48,s.orbitMode==='scientific'?'AU':'ย่อระยะ',toggleScale,s.orbitMode==='scientific');box(786,937,204,48,sciencePage?'เมนูดาว':'ปรากฏการณ์',()=>{sciencePage=!sciencePage},sciencePage);texture.needsUpdate=true;
@@ -56,7 +56,7 @@ export function setupXR({renderer,scene,camera,controls,overview,focus,bodies,bu
   const ui=rc.intersectObjects(panelTarget&&panel.visible?[board,tab]:[tab],false)[0];
   if(ui)return {rc,hit:ui,kind:'ui'};
   const isVisible=(o,root)=>{for(let p=o;p;p=p.parent){if(!p.visible||p.userData.nonInteractive)return false;if(p===root)return true}return false};
-  const hits=[];
+  const mh=museumHit?.(rc);if(mh)return {rc,hit:mh,kind:'hotspot'};const hits=[];
   if(overview.visible)hits.push(...rc.intersectObjects(overview.children,true).filter(h=>h.object.userData.body!==undefined&&isVisible(h.object,overview)).map(hit=>({rc,hit,kind:'body'})));
   if(focus.visible)hits.push(...rc.intersectObjects(focus.children,true).filter(h=>isVisible(h.object,focus)).map(hit=>({rc,hit,kind:'planet'})));
   hits.sort((a,b)=>a.hit.distance-b.hit.distance);if(hits.length)return hits[0];
@@ -64,10 +64,10 @@ export function setupXR({renderer,scene,camera,controls,overview,focus,bodies,bu
  }
  function release(input){input.drag=false;input.previous=null;input.grab=null;input.lastVector=null;input.panelGrab=null}
  function begin(input){
-  if(!active)return;
+  if(!active)return;activity?.();
   const {rc,hit,kind}=probe(input.node);
   if(kind==='ui'){if(hit.object===tab)toggle();else if(hit.uv){const x=hit.uv.x*1024,y=(1-hit.uv.y)*1024;if(y<151&&!inputs.some(i=>i.panelGrab)){input.panelGrab={distance:hit.distance,offset:panel.position.clone().sub(hit.point)}}else regions.find(v=>x>=v.x&&x<=v.x+v.w&&y>=v.y&&y<=v.y+v.h)?.fn()}return}
-  if(kind==='body'){choose(hit.object.userData.body);return}
+  if(kind==='hotspot'){museumSpot(hit.object.userData.hotspot);return}if(kind==='body'){choose(hit.object.userData.body);return}
   if(kind==='planet'&&!inputs.some(i=>i.grab)){
    const model=focus.children[0];if(!model)return;
    const center=model.getWorldPosition(new THREE.Vector3()),radius=2.55*focus.scale.x*model.scale.x;
@@ -121,7 +121,7 @@ export function setupXR({renderer,scene,camera,controls,overview,focus,bodies,bu
   catch(e){button.textContent='ลองเข้า VR ใหม่';button.title=e.message}
  });
  renderer.xr.addEventListener('sessionstart',()=>{
-  active=true;saved={pos:camera.position.clone(),quat:camera.quaternion.clone(),target:controls.target.clone()};
+  active=true;renderer.xr.setFoveation?.(.7);const session=renderer.xr.getSession();if(session?.supportedFrameRates&&Array.from(session.supportedFrameRates).includes(72))session.updateTargetFrameRate?.(72).catch(()=>{});saved={pos:camera.position.clone(),quat:camera.quaternion.clone(),target:controls.target.clone()};
   onEnter?.();controls.enabled=false;camera.clearViewOffset();camera.position.set(0,0,0);camera.quaternion.identity();camera.updateProjectionMatrix();
   drift.set(0,0,0);layout();panel.visible=true;panelTarget=panelAlpha=1;board.material.opacity=1;tab.visible=true;signature='';draw();needsPlacement=true;button.textContent='ออก VR';
  });
@@ -133,7 +133,7 @@ export function setupXR({renderer,scene,camera,controls,overview,focus,bodies,bu
   onExit?.();controls.update();support();
  });
  support();
- return {isActive:()=>active,isManualRotation:()=>active&&manualRotation,refresh:()=>{if(active){inputs.forEach(release);manualRotation=false;drift.set(0,0,0);layout();signature='';draw()}},tick:(dt)=>{
+ return {resetPanel:()=>{if(active){museumPage=sciencePage=false;panelTarget=panelAlpha=1;panel.visible=true;placeUI();signature="";draw()}},isActive:()=>active,isManualRotation:()=>active&&manualRotation,refresh:()=>{if(active){inputs.forEach(release);manualRotation=false;drift.set(0,0,0);layout();signature='';draw()}},tick:(dt)=>{
   if(!active)return;
   if(needsPlacement){placeUI();needsPlacement=false}panelAlpha=THREE.MathUtils.lerp(panelAlpha,panelTarget,Math.min(1,dt*13));board.material.opacity=panelAlpha;panel.visible=panelTarget>0||panelAlpha>.015;
   const head=renderer.xr.getCamera(),q=head.getWorldQuaternion(new THREE.Quaternion()),p=head.getWorldPosition(new THREE.Vector3());
@@ -143,7 +143,7 @@ export function setupXR({renderer,scene,camera,controls,overview,focus,bodies,bu
   for(const input of inputs){
    const source=input.source;if(!source||!input.node.visible){release(input);input.cursor.visible=false;continue}
    const pad=source.gamepad,press=!!pad?.buttons?.[5]?.pressed;const was=lastButtons.get(input);if(press&&!was)toggle();lastButtons.set(input,press);
-   const stick=stickAxes(pad);
+   const stick=stickAxes(pad);if(stick.lengthSq()>.001||press)activity?.();
    if(getState().selected>=0&&!input.grab&&!input.panelGrab){
     if(source.handedness==='right'){move.y-=stick.y;const model=focus.children[0];if(model&&Math.abs(stick.x)>.001){model.rotateOnWorldAxis(new THREE.Vector3(0,1,0),-stick.x*.65*dt);manualRotation=true}}
     else{move.addScaledVector(right,stick.x);move.addScaledVector(forward,-stick.y)}

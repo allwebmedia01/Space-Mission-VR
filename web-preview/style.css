@@ -30,3 +30,5 @@ button:hover,button:focus-visible,button.active{background:linear-gradient(140de
 #orbitScale{width:100%;background:#123246;color:#e4f4ff;border:1px solid #6898af;border-radius:8px;padding:8px;margin-bottom:8px}#pauseOrbit{width:100%;margin-bottom:10px}
 
 #livingTools{padding:10px;border:1px solid #85bbd044;border-radius:12px;margin:10px 0;background:#8ec7df0a}#livingTools summary{cursor:pointer;font-weight:700;color:#daf0fb;margin-bottom:10px}#livingTools button{width:100%;margin:6px 0}
+
+#museumTools,#exhibitTools{padding:10px;border:1px solid #85bbd044;border-radius:12px;margin:10px 0;background:#8ec7df0a}#museumTools summary,#exhibitTools summary{cursor:pointer;font-weight:700;margin-bottom:10px;color:#daf0fb}#museumDestinations button{font-size:13px;min-height:39px}#museumInfo{margin-top:10px;background:#10283b99;padding:10px;border-radius:10px}#museumInfo[hidden]{display:none}#museumInfo h3{font-size:18px;margin:0 0 8px}#museumInfo p{font-size:14px;line-height:1.5}#museumInfo button,#exhibitTools button{width:100%;margin-top:6px}
