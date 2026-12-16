@@ -1,0 +1,2 @@
+// Measured original MP3 integrated loudness, attenuation only to -25.02 LUFS (or peak limit).
+export const VOICE_LEVELS={"0":0.881,"1":0.9694,"2":0.8035,"3":1,"4":0.7638,"5":0.7925,"6":0.811,"7":0.827,"8":0.8337,"9":0.7952,"tutorial":0.7771,"welcome":0.8204};

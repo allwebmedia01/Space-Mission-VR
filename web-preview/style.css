@@ -67,3 +67,21 @@ aside{right:20px;top:78px;bottom:48px;width:368px;padding:16px 18px;background:l
 .glasshead{padding-bottom:10px}.glasshead .panel-nav{margin:0}.panel-page{padding-top:0}
 
 [data-section="explore"]:not([hidden]){display:flex;flex-direction:column}#layers{order:1;margin:0 0 12px}#metrics{order:2}#layers label{margin:6px 0 8px}#layers .levels{gap:5px}#layers .levels button{min-height:35px;font-size:13px}#layers #layerInfo{margin:7px 0}#destinations{order:4}.section-label{order:3;margin-top:10px}.panel-nav button{transition:none}
+
+/* Production polish: compact chrome and accessible controls; preserve all current content. */
+@media(min-width:701px){aside{width:326px;right:18px;top:76px;bottom:46px;padding:14px 16px}.glasshead{top:-14px;margin:-14px -16px 12px;padding:11px 16px 9px}.institution img{width:45px;height:45px}.institution b{font-size:14px}.institution small{font-size:11px}#intro{max-width:calc(100vw - 360px)}}
+.panel-nav{gap:3px}.panel-nav button{min-height:38px}
+#name{font-size:30px;letter-spacing:-.02em}#fact{font-size:15px;line-height:1.55}
+#metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.metric b{font-size:15px}.metric small{line-height:1.4}
+#destinations button,.levels button{min-height:42px;white-space:normal;text-align:left}
+#layers .levels button{min-height:38px;text-align:center;font-weight:600}
+.panel-page .actions{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#primaryActions{position:sticky;bottom:-14px;margin:12px -16px -14px;padding:10px 16px 13px;background:#182635f5;border-top:1px solid #c4d6e82b;z-index:5;order:6}
+#primaryActions button{min-height:42px}#primaryActions #speak{background:#d1e9ec;color:#142c37;font-weight:700;border-color:transparent}
+#primaryActions #reset{background:#ffffff09}
+#voiceCaption{max-width:min(58vw,740px);font-size:17px;line-height:1.45}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid #d2e9ee;outline-offset:3px}
+#layerLegend{font-size:12px}#layerDetails .layer-description{padding:9px 10px}
+@media(max-width:700px){#primaryActions{bottom:-12px;margin:12px -14px -12px;padding:9px 14px 12px}#voiceCaption{max-width:90vw;font-size:14px}}
+
+#layers .levels button{transition:none}#layers .levels button.active{background:#d1e9ec;color:#142c37;border-color:transparent}#layers .levels button:not(.active){color:#e5edf4}
