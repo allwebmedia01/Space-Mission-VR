@@ -1,0 +1,125 @@
+name: Deploy Web Preview (FTPS)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'web-preview/**'
+      - 'tests/*.mjs'
+      - '.github/workflows/deploy-web.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: solar-system-vr-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate web preview
+        shell: bash
+        run: |
+          set -euo pipefail
+          find web-preview -maxdepth 1 -name '*.js' -print0 | xargs -0 -n1 node --check
+          node tests/orbit-model-test.mjs
+          node tests/xr-navigation-test.mjs
+          node tests/visual-quality-test.mjs
+          test -s web-preview/index.html
+      - name: Publish changed files and verify HTTPS
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import hashlib
+          import os
+          from pathlib import Path
+          import re
+          import subprocess
+          import time
+          from urllib.parse import quote
+
+          host = os.environ.get("FTP_SERVER", "").strip()
+          user = os.environ.get("FTP_USERNAME", "")
+          password = os.environ.get("FTP_PASSWORD", "")
+          if not host or not user or not password:
+              raise SystemExit("Missing required FTP repository secrets.")
+          if host.lower() != "ns1.allwebgroup.com":
+              raise SystemExit("FTP_SERVER must match the approved exhibition host.")
+          base = "ftp://" + host + "/public_html/solar-system-vr/"
+          public = "https://media.allwebgroup.com/solar-system-vr/"
+          root = Path("web-preview")
+          common = ["curl", "--silent", "--show-error", "--fail",
+                    "--connect-timeout", "15", "--max-time", "90"]
+          ftp = common + ["--ssl-reqd", "--user", user + ":" + password]
+          # Never log commands or credentials. Refuse to write into an unexpected folder.
+          listing = subprocess.run(ftp + ["--list-only", base],
+                                   stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+          if listing.returncode or b"index.html" not in listing.stdout.splitlines():
+              raise SystemExit("FTPS connection or target folder verification failed.")
+          tracked = subprocess.check_output(["git", "ls-files", "-z", "--", "web-preview/"])
+          files = []
+          allowed = {".js", ".css", ".html", ".jpg", ".jpeg", ".png", ".webp",
+                     ".mp3", ".wav", ".ogg", ".ttf", ".woff", ".woff2",
+                     ".wasm", ".task", ".svg", ".json", ".txt", ".ico"}
+          for item in tracked.decode("utf-8").split("\x00"):
+              if not item:
+                  continue
+              path = Path(item)
+              relative = path.relative_to(root)
+              if not path.is_file() or path.is_symlink():
+                  raise SystemExit("Unexpected tracked web file.")
+              if any(part.startswith(".") for part in relative.parts):
+                  continue
+              if path.suffix.lower() not in allowed:
+                  continue
+              if relative.parts[0] not in ("assets", "vendor") and len(relative.parts) != 1:
+                  continue
+              files.append((path, relative.as_posix()))
+          files.sort(key=lambda entry: (entry[1] == "index.html", entry[1]))
+          if not files or not any(name == "index.html" for _, name in files):
+              raise SystemExit("No deployable web preview.")
+          def digest(data):
+              return hashlib.sha256(data).digest()
+          def public_matches(name, expected):
+              url = public + quote(name, safe="/") + "?deploy=" + str(time.time_ns())
+              result = subprocess.run(common + ["--header", "Cache-Control: no-cache", url],
+                                      stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+              return result.returncode == 0 and digest(result.stdout) == expected
+          changed = 0
+          # Compare actual public bytes; preserve unchanged assets and do not delete remote files.
+          # Publish entry HTML last so new module dependencies are already available.
+          for path, name in files:
+              expected = digest(path.read_bytes())
+              if public_matches(name, expected):
+                  print("UNCHANGED", name, flush=True)
+                  continue
+              result = subprocess.run(ftp + ["--ftp-create-dirs", "--upload-file",
+                                      str(path), base + quote(name, safe="/")],
+                                      stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+              if result.returncode:
+                  raise SystemExit("FTPS upload failed: " + name)
+              changed += 1
+              for attempt in range(4):
+                  if public_matches(name, expected):
+                      print("VERIFIED", name, flush=True)
+                      break
+                  time.sleep(2 ** attempt)
+              else:
+                  raise SystemExit("HTTPS checksum mismatch: " + name)
+          print(f"Deployment verified: {changed} uploaded, {len(files)-changed} unchanged.")
+          PY
