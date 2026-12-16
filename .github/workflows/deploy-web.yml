@@ -69,8 +69,18 @@ jobs:
           # Never log commands or credentials. Refuse to write into an unexpected folder.
           listing = subprocess.run(ftp + ["--list-only", base],
                                    stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-          if listing.returncode or b"index.html" not in listing.stdout.splitlines():
-              raise SystemExit("FTPS connection or target folder verification failed.")
+          if listing.returncode:
+              # Retry with standard passive FTP for servers that do not support EPSV.
+              ftp = ftp + ["--ipv4", "--disable-epsv"]
+              listing = subprocess.run(ftp + ["--list-only", base],
+                                       stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+          if listing.returncode:
+              error = listing.stderr.decode("utf-8", errors="replace")
+              for secret in (password, user, host):
+                  error = error.replace(secret, "[redacted]")
+              raise SystemExit("FTPS connection failed (curl " + str(listing.returncode) + "): " + error.strip())
+          if not any(line.strip().rsplit(b"/", 1)[-1] == b"index.html" for line in listing.stdout.splitlines()):
+              raise SystemExit("FTPS target folder verified as missing index.html; no files uploaded.")
           tracked = subprocess.check_output(["git", "ls-files", "-z", "--", "web-preview/"])
           files = []
           allowed = {".js", ".css", ".html", ".jpg", ".jpeg", ".png", ".webp",
