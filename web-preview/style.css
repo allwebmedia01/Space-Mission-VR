@@ -92,3 +92,5 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 #movementSettings output{float:right;color:#d1e9ec;font-size:12px}#movementSettings input[type=range]{width:100%;accent-color:#d1e9ec}.move-scale{display:flex;justify-content:space-between;color:#a4b6c6;font-size:11px;margin-top:2px}#movementSettings p{margin:7px 0;line-height:1.5}
 
 #movementSettings label:has(input[type=checkbox]){margin:8px 0}#movementSettings .small{line-height:1.55}
+
+#layerDetails{grid-template-columns:minmax(0,1fr)}#layerDetails .layer-description{min-width:0;display:flex;flex-direction:column;gap:5px;box-sizing:border-box;padding:12px 13px}#layerDetails .layer-description[hidden]{display:none!important}#layerDetails .layer-description b,#layerDetails .layer-description span{white-space:normal;overflow-wrap:anywhere;word-break:normal;line-height:1.55;min-width:0}#layerDetails .layer-description b{font-size:15px}#layerDetails .layer-description span{font-size:14px}

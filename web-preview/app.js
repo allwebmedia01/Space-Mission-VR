@@ -3,7 +3,7 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {createHandInput} from './hand.js?v=21';
 import {setupXR} from './xr.js?v=42';
 import {setupAmbience} from './ambience.js?v=36';
-import {createStructureLabels,layerDetails} from './structure-labels.js?v=39';
+import {createStructureLabels,layerDetails} from './structure-labels.js?v=45';
 import {createEnergyAudio} from './energy-audio.js?v=29';
 import {AU,DAYS,radius,advance,point} from './orbit-model.js?v=28';
 import {buildEnergyVisual} from './energy-visual.js?v=28';
@@ -13,7 +13,7 @@ import {createExhibition} from './exhibition.js?v=40';
 import {createVisualQuality,qualityStep} from './visual-quality.js?v=44';
 import {VOICE_LEVELS} from './voice-levels.js?v=36';
 import {interiors,makeInteriorMaterial,updateInterior} from './interior-model.js?v=39';
-import {makeSolarAtmosphere,updateSolarAtmosphere} from './solar-atmosphere.js?v=44';
+import {makeSolarAtmosphere,updateSolarAtmosphere} from './solar-atmosphere.js?v=45';
 import {MOVE_SPEEDS,movementRadius,smoothVelocity,safeTranslation,precisionFactor} from './xr-navigation.js?v=42';
 const $=id=>document.getElementById(id);
 const D=[
@@ -140,7 +140,7 @@ window.addEventListener('keydown',e=>{if(e.target.matches('input,textarea,select
 let down=null;renderer.domElement.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY]});renderer.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;const rc=new THREE.Raycaster();rc.setFromCamera(new THREE.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2),camera);const hit=overview.visible?rc.intersectObjects(meshes.filter((_,i)=>i!==selected).map(x=>x.m).concat(planetLabels.filter(x=>x.userData.body!==selected)))[0]:null;const blocked=focus.visible?rc.intersectObjects(focus.children,true).find(h=>h.object.isMesh&&h.object.visible&&h.object.parent?.visible):null;if(hit&&(!blocked||hit.distance<blocked.distance)){exhibition?.stop();travelTo(hit.object.userData.body)}});
 window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;layoutCamera();renderer.setSize(innerWidth,innerHeight)});
 function frame(t){const wallDt=Math.max(0,Math.min((t-last)/1000,.25)),dt=Math.min(wallDt,.05);last=t;updateOrbits(Math.max(0,dt));syncOrbitContext(true);if(energyVisual?.visible&&!paused)energyVisual.children.forEach((o,j)=>{if(o.isPoints)o.scale.setScalar(1+.05*Math.sin(t*.001+j));});if(model&&!paused&&layer!==2&&!xr?.isManualRotation())model.rotation.y+=dt*speed*rotationRate(selected);if(!paused){visualClock+=dt*speed;if(cloudLayer)cloudLayer.rotation.y+=dt*speed*.012}
- updatePCMotion(dt);if(xr?.isActive())xr.tick(dt);else if(transition)travelFrame(t);else{if(!freeLook)controls.update();protectPCView()}if(layer===2)updateInterior(model,wallDt,visualClock);updateSolarAtmosphere(solarAtmosphere,visualClock);updateSolarAtmosphere(overviewSolar,visualClock);structureLabels.update(xr?.isActive()?renderer.xr.getCamera():camera);updateLiving(dt);quality.update(visualClock,sunlight,$('sunLightMode').checked);exhibition.tick(Math.min(1,Math.max(0,(t-lastExhibitTime)/1000)));lastExhibitTime=t;updatePerf(t);updateLOD();resizePlanetLabels(dt);ambience.tick(dt);renderer.render(scene,camera);}
+ updatePCMotion(dt);if(xr?.isActive())xr.tick(dt);else if(transition)travelFrame(t);else{if(!freeLook)controls.update();protectPCView()}if(layer===2)updateInterior(model,wallDt,visualClock);updateSolarAtmosphere(solarAtmosphere,visualClock);updateSolarAtmosphere(overviewSolar,visualClock);structureLabels.update(xr?.isActive()?renderer.xr.getCamera():camera,{panelFraction:xr?.isActive()||$("panel").hidden?0:($("panel").getBoundingClientRect().width+24)/innerWidth});updateLiving(dt);quality.update(visualClock,sunlight,$('sunLightMode').checked);exhibition.tick(Math.min(1,Math.max(0,(t-lastExhibitTime)/1000)));lastExhibitTime=t;updatePerf(t);updateLOD();resizePlanetLabels(dt);ambience.tick(dt);renderer.render(scene,camera);}
 // Billboard labels use one small canvas texture per object, shared by both modes.
 const planetLabels=[];
 function makePlanetLabels(){for(let i=0;i<D.length;i++){const c=document.createElement('canvas');c.width=512;c.height=160;const x=c.getContext('2d');x.fillStyle='rgba(12,23,35,.82)';x.beginPath();x.roundRect(4,4,504,152,22);x.fill();x.strokeStyle='rgba(185,213,230,.32)';x.lineWidth=2;x.stroke();x.textAlign='center';x.textBaseline='middle';x.font='700 50px Sarabun,sans-serif';x.fillStyle='#f2f7fb';x.fillText(D[i][0],256,57,472);x.font='400 32px Sarabun,sans-serif';x.fillStyle='#c0d2e1';x.fillText(D[i][1],256,112,472);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthWrite:false,toneMapped:false}));sp.userData.body=i;sp.scale.set(3.1,3.1*160/512,1);sp.position.y=sizes[i]+.64;meshes[i].group.add(sp);planetLabels.push(sp)}}
