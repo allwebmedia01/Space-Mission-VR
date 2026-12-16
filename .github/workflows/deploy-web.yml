@@ -39,6 +39,7 @@ jobs:
           node tests/free-movement-test.mjs
           node tests/comfort-test.mjs
           node tests/structure-labels-test.mjs
+          node tests/voice-guide-test.mjs
           test -s web-preview/index.html
       - name: Publish changed files and verify HTTPS
         env:

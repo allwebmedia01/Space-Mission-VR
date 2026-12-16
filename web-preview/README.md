@@ -41,3 +41,6 @@ Removed the additional museum/outer-system experiences from the active PC and XR
 
 ## V4.5 - Solar effects and adaptive structure labels
 Keeps the original solar texture and MeshBasicMaterial byte-for-byte unchanged. Separate animated prominence ribbons, slow flare-like pulses and corona streamers; additive glow, not full-screen bloom or a physical simulation. Bilingual cards wrap measured text, resize to content and stack with non-overlapping spacing inside camera bounds. Desktop tests cover all ten bodies, layer isolation, exploded views, smaller viewport and existing motion/quality tests. Physical Quest rendering remains unverified.
+
+## V4.7 - Interactive Voice Guide
+Adds the 17 user-supplied MP3 files (7 guide/mode clips and 10 body-specific interior clips), retaining the original 12. Uses measured playback-only gain, context-valid queued narration, once-per-visitor hints, idle prompts, manual replay of the selected interior, and a shared PC/XR narration player. Missing optional recordings are not requested. Unit tests cover every supplied asset and body context; desktop Chrome playback was exercised with real MP3s. Actual Quest audio and offline APK packaging are not yet verified.
