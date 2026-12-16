@@ -5,7 +5,25 @@ export function createVisualQuality(){
  function solar(map){const uniforms={map:{value:map},clock:{value:0}};const material=new THREE.ShaderMaterial({uniforms,vertexShader:'varying vec2 vUv;varying vec3 vP,vN,vV;void main(){vUv=uv;vP=normalize(position);vN=normalize(normalMatrix*normal);vec4 p=modelViewMatrix*vec4(position,1.);vV=normalize(-p.xyz);gl_Position=projectionMatrix*p;}',fragmentShader:`uniform sampler2D map;uniform float clock;varying vec2 vUv;varying vec3 vP,vN,vV;
  float h(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
  float n(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z);}
- void main(){vec2 uv=vUv;uv.x+=.0015*sin(uv.y*68.+clock*.08);vec3 tex=texture2D(map,vec2(fract(uv.x),uv.y)).rgb;vec3 p=normalize(vP);float coarse=n(p*29.+clock*.012);float gran=n(p*155.+vec3(coarse*2.,clock*.022,0.));float fine=n(p*340.);float cell=smoothstep(.31,.73,gran*.82+fine*.18);float spot=smoothstep(.055,.28,dot(tex,vec3(.3,.58,.12)));float limb=.30+.70*pow(max(0.,dot(normalize(vN),normalize(vV))),.52);vec3 warm=mix(vec3(.68,.32,.10),vec3(1.0,.93,.72),cell);vec3 c=mix(warm,tex*vec3(1.22,1.12,.94),.68);float darkLane=smoothstep(.23,.42,gran);c*=limb*(.36+.64*spot)*(.92+.08*darkLane+.06*coarse);gl_FragColor=vec4(c,1.);
+ void main(){
+ vec3 p=normalize(vP);float mu=max(0.,dot(normalize(vN),normalize(vV)));
+ vec2 uv=vUv;uv.x+=.0008*sin(uv.y*37.+clock*.035);
+ vec3 tex=texture2D(map,vec2(fract(uv.x),uv.y)).rgb;
+ float imageLuma=dot(texture2D(map,vec2(fract(uv.x),uv.y),2.5).rgb,vec3(.30,.59,.11));
+ float broad=n(p*8.5),flow=n(p*23.+clock*.012);
+ vec3 q=p*112.+vec3(flow*1.7,clock*.008,0.);
+ float g=n(q);float detail=n(q*1.8);
+ float footprint=max(length(dFdx(q)),length(dFdy(q)));
+ float visibility=1.-smoothstep(.35,1.5,footprint);
+ float gran=mix(.55,smoothstep(.25,.76,g*.86+detail*.14),visibility);
+ float network=smoothstep(.27,.72,flow);
+ float activity=smoothstep(.53,.88,broad)*network;
+ float spot=1.-.40*(1.-smoothstep(.025,.16,imageLuma));
+ float limb=.47+.53*pow(mu,.55);
+ float intensity=(.84+.085*gran+.14*activity+.08*imageLuma)*spot*limb;
+ vec3 gold=mix(vec3(1.,.24,.035),vec3(1.,.73,.25),smoothstep(.35,1.1,intensity));
+ vec3 c=gold*intensity; c=mix(c,vec3(1.,.89,.54)*intensity,activity*.46);
+ gl_FragColor=vec4(c,1.);
  #include <colorspace_fragment>
  }`,toneMapped:false});sunEntries.add(material);return material}
  function ring(radius,map){const g=new THREE.RingGeometry(radius*1.28,radius*2.25,128,1),p=g.attributes.position,uv=g.attributes.uv;for(let i=0;i<p.count;i++){const r=Math.hypot(p.getX(i),p.getY(i));uv.setXY(i,(r-radius*1.28)/(radius*.97),.5)}
