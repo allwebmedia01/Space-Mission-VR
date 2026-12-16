@@ -28,3 +28,5 @@ button:hover,button:focus-visible,button.active{background:linear-gradient(140de
 .structure-toggle{display:flex;align-items:center;gap:8px;margin:8px 0}.structure-toggle input{accent-color:#6de4e1}#layerDetails{display:grid;gap:7px;margin-top:9px}.layer-description{padding:8px 10px;border-left:3px solid var(--layer-color);background:#a9dcf00c;border-radius:0 8px 8px 0}.layer-description b{display:block;color:#ecfaff;font-size:14px}.layer-description span{display:block;color:#bddeeb;font-size:13px;line-height:1.45}
 
 #orbitScale{width:100%;background:#123246;color:#e4f4ff;border:1px solid #6898af;border-radius:8px;padding:8px;margin-bottom:8px}#pauseOrbit{width:100%;margin-bottom:10px}
+
+#livingTools{padding:10px;border:1px solid #85bbd044;border-radius:12px;margin:10px 0;background:#8ec7df0a}#livingTools summary{cursor:pointer;font-weight:700;color:#daf0fb;margin-bottom:10px}#livingTools button{width:100%;margin:6px 0}

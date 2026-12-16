@@ -4,11 +4,11 @@ export const profiles=[
  [82,.82,.42],[42,1.15,.9],[58,.38,.6],[86,.31,.46],[48,.65,.72]
 ];
 export function createEnergyAudio({checkbox,volume,narration,isMusicOn}){
- let context=null,master=null,carrier=null,over=null,filter=null,lfo=null,mod=null,chosen=-1,lastEvent=-1;
+ let context=null,master=null,panner=null,carrier=null,over=null,filter=null,lfo=null,mod=null,chosen=-1,lastEvent=-1;
  const enabled=()=>checkbox.checked&&isMusicOn();
  function init(){
   if(!context){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
-   context=new AC();master=context.createGain();master.gain.value=0;master.connect(context.destination);
+   context=new AC();master=context.createGain();master.gain.value=0;panner=context.createStereoPanner?context.createStereoPanner():null;if(panner){master.connect(panner);panner.connect(context.destination)}else master.connect(context.destination);
    filter=context.createBiquadFilter();filter.type='lowpass';filter.frequency.value=220;filter.Q.value=.7;filter.connect(master);
    carrier=context.createOscillator();carrier.type='sine';carrier.frequency.value=55;carrier.connect(filter);carrier.start();
    over=context.createOscillator();over.type='triangle';over.frequency.value=110;const mix=context.createGain();mix.gain.value=.18;over.connect(mix);mix.connect(filter);over.start();
@@ -29,5 +29,5 @@ export function createEnergyAudio({checkbox,volume,narration,isMusicOn}){
   osc.connect(f);f.connect(gain);gain.connect(master);osc.start(t);osc.stop(t+dur+.02);osc.onended=()=>{osc.disconnect();f.disconnect();gain.disconnect()};
  }
  document.addEventListener('pointerdown',init,{passive:true});document.addEventListener('keydown',init,{passive:true});checkbox.addEventListener('change',()=>{if(checkbox.checked)init()});
- return {select:i=>{tune(i);if(i>=0)effect('arrive')},effect,tick:()=>{if(!context)return;const duck=narration.paused?1:.20;const base=Number(volume.value)/100;master.gain.setTargetAtTime(enabled()?(chosen<0?.035:.075)*base*duck:0,context.currentTime,.12)},state:()=>context?.state||'inactive'};
+ return {select:i=>{tune(i);if(i>=0)effect('arrive')},effect,tick:(pan=0,distance=6,spatial=false)=>{if(!context)return;if(panner)panner.pan.setTargetAtTime(spatial?Math.max(-.85,Math.min(.85,pan)):0,context.currentTime,.10);const duck=narration.paused?1:.20;const base=Number(volume.value)/100;master.gain.setTargetAtTime(enabled()?(chosen<0?.035:.075)*base*duck*(spatial&&chosen>=0?Math.min(1,6/Math.max(2,distance)):1):0,context.currentTime,.12)},state:()=>context?.state||'inactive'};
 }
