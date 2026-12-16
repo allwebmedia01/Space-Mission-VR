@@ -6,27 +6,37 @@ export function setupXR({renderer,scene,camera,controls,overview,focus,bodies,bu
  const rig=new THREE.Group();scene.add(rig);rig.add(camera);
  const world=new THREE.Group();scene.add(world);world.add(overview,focus);
  const panel=new THREE.Group();scene.add(panel);panel.visible=false;
+ const logo=new Image();logo.src="assets/logo.webp";logo.onload=()=>{signature="";if(active)draw()};document.fonts.load("700 35px Sarabun").then(()=>{signature="";if(active)draw()}).catch(()=>{});
  const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=1024;const ctx=canvas.getContext('2d');
  const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
- const board=new THREE.Mesh(new THREE.PlaneGeometry(.94,.94),new THREE.MeshBasicMaterial({map:texture,transparent:true,depthTest:false,toneMapped:false,side:THREE.DoubleSide}));board.renderOrder=100;panel.add(board);
- const tabCanvas=document.createElement('canvas');tabCanvas.width=512;tabCanvas.height=128;const tc=tabCanvas.getContext('2d');tc.fillStyle='#0c283e';tc.fillRect(0,0,512,128);tc.font='bold 42px sans-serif';tc.fillStyle='#bceff5';tc.textAlign='center';tc.fillText('☰  ข้อมูล / เมนู',256,80);
+ const board=new THREE.Mesh(new THREE.PlaneGeometry(.94,.94),new THREE.MeshBasicMaterial({map:texture,transparent:true,depthWrite:false,depthTest:false,toneMapped:false,side:THREE.DoubleSide}));board.renderOrder=100;panel.add(board);
+ const tabCanvas=document.createElement('canvas');tabCanvas.width=512;tabCanvas.height=128;const tc=tabCanvas.getContext('2d');tc.fillStyle='rgba(23,65,91,.78)';tc.fillRect(0,0,512,128);tc.font='bold 42px sans-serif';tc.fillStyle='#bceff5';tc.textAlign='center';tc.fillText('☰  ข้อมูล / เมนู',256,80);
  const tabTex=new THREE.CanvasTexture(tabCanvas);tabTex.colorSpace=THREE.SRGBColorSpace;
  const tab=new THREE.Mesh(new THREE.PlaneGeometry(.38,.095),new THREE.MeshBasicMaterial({map:tabTex,transparent:true,depthTest:false,toneMapped:false,side:THREE.DoubleSide}));tab.renderOrder=101;scene.add(tab);tab.visible=false;
  let regions=[],active=false,signature='',needsPlacement=false,manualRotation=false,drift=new THREE.Vector3(),inputs=[],saved=null,lastButtons=new Map();
  function draw(){
   const s=getState(),sig=[s.selected,s.layer,s.voice,s.music,s.paused].join('|');if(sig===signature)return;signature=sig;regions=[];
-  ctx.clearRect(0,0,1024,1024);ctx.fillStyle='rgba(6,22,35,.94)';ctx.fillRect(0,0,1024,1024);ctx.strokeStyle='#5faabf';ctx.lineWidth=5;ctx.strokeRect(4,4,1016,1016);
-  function text(t,x,y,size=30,col='#dceff5'){ctx.font=size+'px sans-serif';ctx.fillStyle=col;ctx.fillText(t,x,y)}
-  function box(x,y,w,h,label,fn,on=false){ctx.fillStyle=on?'#276375':'#15394c';ctx.fillRect(x,y,w,h);ctx.strokeStyle=on?'#d7be86':'#416c80';ctx.lineWidth=2;ctx.strokeRect(x,y,w,h);text(label,x+12,y+h*.64,29);regions.push({x,y,w,h,fn})}
-  text('SOLAR SYSTEM / OBSERVATORY',34,55,32,'#85e3dc');text(s.selected<0?'ระบบสุริยะ':bodies[s.selected][0],34,113,45);
+  ctx.clearRect(0,0,1024,1024);
+  function rounded(x,y,w,h,r){ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,y,w,h,r);else ctx.rect(x,y,w,h)}
+  const glass=ctx.createLinearGradient(0,0,1024,1024);glass.addColorStop(0,'rgba(34,82,112,.80)');glass.addColorStop(.52,'rgba(9,27,46,.85)');glass.addColorStop(1,'rgba(32,31,59,.78)');
+  rounded(7,7,1010,1010,42);ctx.fillStyle=glass;ctx.fill();ctx.strokeStyle='rgba(183,233,251,.65)';ctx.lineWidth=3;ctx.stroke();
+  rounded(18,18,988,988,34);ctx.strokeStyle='rgba(192,233,255,.13)';ctx.lineWidth=2;ctx.stroke();
+  const shine=ctx.createLinearGradient(0,22,0,225);shine.addColorStop(0,'rgba(220,249,255,.15)');shine.addColorStop(1,'rgba(220,249,255,0)');rounded(22,22,980,210,32);ctx.fillStyle=shine;ctx.fill();
+  function text(t,x,y,size=30,col='#e6f4fa',bold=false){ctx.font=(bold?'700 ':'400 ')+size+'px Sarabun, sans-serif';ctx.fillStyle=col;ctx.fillText(t,x,y)}
+  function box(x,y,w,h,label,fn,on=false){rounded(x,y,w,h,12);ctx.fillStyle=on?'rgba(73,157,177,.58)':'rgba(152,204,230,.12)';ctx.fill();ctx.strokeStyle=on?'#e7cc8a':'rgba(166,219,240,.36)';ctx.lineWidth=2;ctx.stroke();text(label,x+14,y+h*.69,30,'#effaff',on);regions.push({x,y,w,h,fn})}
+  if(logo.complete&&logo.naturalWidth){ctx.drawImage(logo,33,28,108,108)}
+  text('ศูนย์วิทยาศาสตร์เพื่อการศึกษานครสวรรค์',160,60,35,'#fff0cb',true);
+  text('กรมส่งเสริมการเรียนรู้ • กระทรวงศึกษาธิการ',160,100,28,'#d6e9f4');
+  ctx.fillStyle='rgba(186,225,240,.28)';ctx.fillRect(34,151,956,2);
+  text(s.selected<0?'ระบบสุริยะ':bodies[s.selected][0],34,201,46,'#f3faff',true);
   const fact=s.selected<0?'เลือกดาวด้วยการชี้และกดไก หรือจีบนิ้ว':bodies[s.selected][9];
-  const wrap=typeof Intl.Segmenter==='function'?new Intl.Segmenter('th',{granularity:'word'}):{segment:s=>Array.from(s,segment=>({segment}))};let line='',yy=160;ctx.font='30px sans-serif';for(const item of wrap.segment(fact)){if(ctx.measureText(line+item.segment).width>950&&line){text(line,34,yy,30);yy+=38;line=''}line+=item.segment}if(line)text(line,34,yy,30);
-  for(let i=0;i<10;i++)box(34+(i%2)*483,255+Math.floor(i/2)*64,465,54,bodies[i][0],()=>choose(i),s.selected===i);
-  ['ทั้งดวง','ระยะใกล้','โครงสร้าง','บรรยากาศ'].forEach((n,i)=>box(34+(i%2)*483,590+Math.floor(i/2)*64,465,54,n,()=>setLayer(i),s.layer===i&&s.selected>=0));
-  box(34,728,465,56,'ภาพรวม',()=>choose(-1));box(517,728,465,56,'คืนตำแหน่ง',()=>{drift.set(0,0,0);reset()});
-  box(34,796,465,56,s.voice?'หยุดบรรยาย':'ฟังความรู้',playVoice);box(517,796,465,56,s.music?'ปิดเสียงอวกาศ':'เปิดเสียงอวกาศ',toggleMusic);
-  box(34,864,465,56,'ซ่อนแผงข้อมูล',()=>toggle());box(517,864,465,56,'ออกจาก VR',()=>renderer.xr.getSession()?.end());
-  text('ชี้ดาว + ไกค้าง: หมุน | แป้นซ้าย: เลื่อน | แป้นขวา: ขึ้นลง/หมุน',34,975,28,'#9fbac8');texture.needsUpdate=true;
+  const wrap=typeof Intl.Segmenter==='function'?new Intl.Segmenter('th',{granularity:'word'}):{segment:s=>Array.from(s,segment=>({segment}))};let line='',yy=238;ctx.font='28px Sarabun, sans-serif';for(const item of wrap.segment(fact)){if(ctx.measureText(line+item.segment).width>950&&line){text(line,34,yy,28);yy+=35;line=''}line+=item.segment}if(line)text(line,34,yy,28);
+  for(let i=0;i<10;i++)box(34+(i%2)*483,325+Math.floor(i/2)*58,465,49,bodies[i][0],()=>choose(i),s.selected===i);
+  ['ทั้งดวง','ระยะใกล้','โครงสร้าง','บรรยากาศ'].forEach((n,i)=>box(34+(i%2)*483,628+Math.floor(i/2)*60,465,50,n,()=>setLayer(i),s.layer===i&&s.selected>=0));
+  box(34,752,465,52,'ภาพรวม',()=>choose(-1));box(517,752,465,52,'คืนตำแหน่ง',()=>{drift.set(0,0,0);reset()});
+  box(34,814,465,52,s.voice?'หยุดบรรยาย':'ฟังความรู้',playVoice);box(517,814,465,52,s.music?'ปิดเสียงอวกาศ':'เปิดเสียงอวกาศ',toggleMusic);
+  box(34,876,465,52,'ซ่อนแผงข้อมูล',()=>toggle());box(517,876,465,52,'ออกจาก VR',()=>renderer.xr.getSession()?.end());
+  text('ไกค้าง: หมุนดาว  |  แป้นซ้าย: เลื่อน  |  แป้นขวา: ขึ้นลง / หมุน',34,977,28,'#b9d8e8');texture.needsUpdate=true;
  }
  function placeUI(){
   const head=renderer.xr.getCamera();head.updateMatrixWorld(true);const q=head.getWorldQuaternion(new THREE.Quaternion()),p=head.getWorldPosition(new THREE.Vector3());

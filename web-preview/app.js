@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {createHandInput} from './hand.js?v=21';
-import {setupXR} from './xr.js?v=23';
+import {setupXR} from './xr.js?v=24';
 import {setupAmbience} from './ambience.js?v=22';
 const $=id=>document.getElementById(id);
 const D=[
@@ -53,15 +53,22 @@ function renderLayer(){if(selected<0)return;disposeFocus();$('cutTools').hidden=
  }else{const m=new THREE.Mesh(sphere,material(selected));m.scale.setScalar(r);model.add(m);if(selected===7)model.add(ring(r));if(selected===3){const clouds=new THREE.Mesh(sphere,new THREE.MeshStandardMaterial({color:0xffffff,alphaMap:texture('earth_clouds'),transparent:true,opacity:.7,depthWrite:false}));clouds.scale.setScalar(r*1.012);model.add(clouds)}if(layer===3||selected===0||selected===3){model.add(halo(r*(layer===3?1.09:1.035),d[8]));}if(layer===3){$('layerInfo').textContent='องค์ประกอบเด่น: '+atmospheric[selected]+' · แสงขอบเป็นภาพจำลอง';}else $('layerInfo').textContent=layer===1?'มุมมองใกล้เพื่อดูพื้นผิวหรือเมฆ ลากเมาส์เพื่อสำรวจรอบดาว':'สำรวจรูปร่างและการหมุนของดาว';}
  document.querySelectorAll('[data-layer]').forEach(b=>b.classList.toggle('active',Number(b.dataset.layer)===layer));}
 function updatePanel(){let d=D[selected];$('intro').hidden=selected>=0;$('name').textContent=d?d[0]:'ระบบสุริยะ';$('kind').textContent=d?d[1]+' / '+d[2]:'SOLAR SYSTEM';$('fact').textContent=d?d[9]:'ดวงอาทิตย์และดาวเคราะห์ทั้งแปดดวง โคจรด้วยคาบที่แตกต่างกัน เลือกดาวเพื่อสำรวจ';$('layers').hidden=!d;$('metrics').replaceChildren();if(d){let vals=[['เส้นผ่านศูนย์กลาง',d[4].toLocaleString()+' กม.'],[selected===4?'ระยะจากโลก':'ระยะจากดวงอาทิตย์',selected===0?'—':d[5]+' ล้าน กม.'],['แรงโน้มถ่วงเทียบโลก',selected===0?'ประมาณ 28 g':d[6]+' g'],[selected===0?'อุณหภูมิผิว':'อุณหภูมิอ้างอิง',d[7]+' K']];for(const [k,v] of vals){let a=document.createElement('div');a.className='metric';const s=document.createElement('small'),b=document.createElement('b');s.textContent=k;b.textContent=v;a.append(s,b);$('metrics').append(a)}}document.querySelectorAll('[data-body]').forEach(b=>b.classList.toggle('active',+b.dataset.body===selected));$('tip').textContent=d?'ลากเมาส์เพื่อหมุน · WASD/QE เคลื่อนระยะจำกัด · R คืนตำแหน่ง · H ซ่อนแผง':'ลากเมาส์เพื่อหมุนมุมมอง · เลื่อนเพื่อซูม · เลือกดาวจากฉากหรือแผงด้านข้าง';}
-function select(i){transition=null;controls.enabled=!xr?.isActive();stopVoice();selected=i;layer=0;overview.visible=i<0;focus.visible=i>=0;key.visible=true;sunlight.visible=i<0;if(i>=0){renderLayer();}else disposeFocus();resetCamera();updatePanel();if(xr?.isActive()){xr.refresh();if(i>=0&&$('autoVoice').checked)$('speak').click();return}renderer.domElement.animate([{opacity:.25},{opacity:1}],{duration:420,easing:"ease-out"});toast(i<0?'กลับสู่ภาพรวม':D[i][0]);}
+function select(i){transition=null;controls.enabled=!xr?.isActive();stopVoice();selected=i;layer=0;overview.visible=i<0;focus.visible=i>=0;key.visible=true;sunlight.visible=i<0;if(i>=0){renderLayer();}else disposeFocus();resetCamera();updatePanel();if(i>=0){startedIntro=true;$('startIntro').hidden=true;if($('autoVoice').checked)playClips([i])}if(xr?.isActive()){xr.refresh();return}renderer.domElement.animate([{opacity:.25},{opacity:1}],{duration:420,easing:"ease-out"});toast(i<0?'กลับสู่ภาพรวม':D[i][0]);}
 function toast(s){$('toast').textContent=s;$('toast').classList.add('visible');clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('toast').classList.remove('visible'),1600)}
 for(let i=0;i<D.length;i++){const b=document.createElement('button');b.dataset.body=i;b.innerHTML='<span class="dot" style="background:'+D[i][8]+'"></span>'+D[i][0];b.onclick=()=>travelTo(i);$('destinations').append(b)}
 document.querySelectorAll('[data-layer]').forEach(b=>b.onclick=()=>{if(selected<0)return;layer=Number(b.dataset.layer);if(layer===2)resetCut();renderLayer();resetCamera();if(layer===1){camera.position.set(0,0,6.3);controls.update()}});
 $('home').onclick=()=>select(-1);function toggle(){ $('panel').hidden=!$('panel').hidden; layoutCamera(); }$('toggle').onclick=toggle;$('close').onclick=toggle;$('reset').onclick=()=>{resetCamera();if(model){model.scale.setScalar(1);model.rotation.set(layer===2?.10:0,layer===2?.34:0,0);if(layer===2){resetCut();updateCut()}}toast('คืนตำแหน่งเดิม')};$('full').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen?.();else document.documentElement.requestFullscreen?.()};$('speed').oninput=e=>{speed=+e.target.value;$('speedValue').textContent=speed+'×'};
-const narration=new Audio();narration.preload='none';
-function stopVoice(){narration.pause();narration.currentTime=0;voice=false;$('speak').textContent='▶ ฟังความรู้'}
-narration.addEventListener('ended',stopVoice);
-narration.addEventListener('error',()=>{stopVoice();toast('โหลดเสียงไม่สำเร็จ')});
+const narration=new Audio();narration.preload='none';let voiceQueue=[],voiceGeneration=0,startedIntro=false,currentClip='';
+function syncVoice(){voice=!narration.paused&&!!currentClip;$('speak').textContent=voice?'■ หยุดเสียง':'▶ ฟังความรู้';$('voiceStatus').textContent=voice?(currentClip==='welcome'?'กำลังต้อนรับ':currentClip==='tutorial'?'กำลังแนะนำการควบคุม':'กำลังบรรยายความรู้'):'พร้อมฟังคำบรรยาย'}
+function stopVoice(){voiceGeneration++;voiceQueue=[];currentClip='';narration.pause();narration.currentTime=0;syncVoice()}
+async function nextVoice(generation){if(generation!==voiceGeneration)return;const clip=voiceQueue.shift();if(clip===undefined){currentClip='';syncVoice();return}currentClip=String(clip);narration.src='assets/voice/'+encodeURIComponent(currentClip)+'.mp3?v=24';try{await narration.play();if(generation===voiceGeneration)syncVoice()}catch(e){if(generation===voiceGeneration){currentClip='';voiceQueue=[];syncVoice();toast('ไม่สามารถเล่นเสียงได้ กรุณากดฟังความรู้อีกครั้ง')}}}
+function playClips(clips){stopVoice();voiceQueue=clips.slice();nextVoice(voiceGeneration)}
+function startIntro(){if(startedIntro)return;startedIntro=true;$('startIntro').hidden=true;playClips(['welcome','tutorial'])}
+narration.addEventListener('ended',()=>nextVoice(voiceGeneration));
+narration.addEventListener('playing',syncVoice);
+narration.addEventListener('pause',syncVoice);
+$('startIntro').addEventListener('click',startIntro);
+$('vr').addEventListener('click',()=>{if(!startedIntro)startIntro()},{capture:true});
 function updateCut(){
  const spread=Number($('spread').value),chosen=Number($('pickLayer').value);
  if(!model||layer!==2)return;
@@ -86,7 +93,7 @@ function travelFrame(t){
  if(p===1){transition=null;controls.enabled=true;select(tr.i)}
 }
 
-$('speak').onclick=async()=>{if(selected<0)return;if(voice){stopVoice();return}narration.src='assets/voice/'+selected+'.wav';try{await narration.play();voice=true;$('speak').textContent='■ หยุดเสียง'}catch(e){toast('ไม่สามารถเล่นเสียงได้')}};
+$('speak').onclick=()=>{if(voice||currentClip){stopVoice();return}if(selected>=0)playClips([selected]);else playClips(['welcome','tutorial'])};
 $('spread').oninput=updateCut;$('pickLayer').onchange=updateCut;
 const webcam=createHandInput({button:$('hands'),video:$('handVideo'),status:$('handStatus'),onMove:(x,y,z)=>moveBounded(new THREE.Vector3(x,y,z).clampLength(0,.03)),onRotate:(x,y,z)=>{if(model&&selected>=0){model.rotation.y+=THREE.MathUtils.clamp(x,-.07,.07);model.rotation.x+=THREE.MathUtils.clamp(y,-.07,.07);model.rotation.z+=THREE.MathUtils.clamp(z,-.07,.07)}},onZoom:d=>{if(model&&selected>=0)model.scale.setScalar(THREE.MathUtils.clamp(model.scale.x+d,.65,1.45))},onReset:()=>$('reset').click()});
 window.addEventListener('keydown',e=>{if(e.target.matches('input,textarea,select'))return;let k=e.key.toLowerCase();keys.add(k);if(e.repeat)return;if(k==='h')toggle();if(k==='r')$('reset').click();if(k==='escape')select(-1);if(k===' '){e.preventDefault();paused=!paused;toast(paused?'หยุดการโคจร':'เริ่มการโคจร')}});window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));window.addEventListener('blur',()=>keys.clear());
@@ -95,5 +102,5 @@ window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;layou
 function frame(t){const dt=Math.min((t-last)/1000,.05);last=t;for(let i=0;i<D.length;i++){if(i&&periods[i]&&!paused&&!transition)angle[i]+=dt*speed*0.25*Math.pow(365/periods[i],.45);if(i===4){const e=meshes[3].group.position;meshes[i].group.position.set(e.x+Math.cos(angle[i])*1.04,.08,e.z+Math.sin(angle[i])*1.04)}else meshes[i].group.position.set(Math.cos(angle[i])*orbits[i],0,Math.sin(angle[i])*orbits[i]);if(!paused)meshes[i].m.rotation.y+=dt*.1}if(model&&!paused&&layer!==2&&!xr?.isManualRotation())model.rotation.y+=dt*.08;
  if(selected>=0&&!transition&&!xr?.isActive()){const v=new THREE.Vector3(Number(keys.has('d'))-Number(keys.has('a')),Number(keys.has('e'))-Number(keys.has('q')),Number(keys.has('s'))-Number(keys.has('w')));if(v.lengthSq()){v.normalize().multiplyScalar(dt*.45);moveBounded(v)}}if(xr?.isActive())xr.tick(dt);else if(transition)travelFrame(t);else controls.update();ambience.tick(dt);renderer.render(scene,camera);}
 const ambience=setupAmbience($('music'),$('musicVolume'),narration);
-xr=setupXR({renderer,scene,camera,controls,overview,focus,bodies:D,button:$('vr'),choose:select,getState:()=>({selected,layer,voice,music:ambience.enabled(),paused}),setLayer:i=>{if(selected>=0){layer=i;if(layer===2)resetCut();renderLayer();xr.refresh()}},reset:()=>{$('reset').click()},playVoice:()=>$('speak').click(),toggleMusic:ambience.toggle,onEnter:()=>{webcam.stop();transition=null;keys.clear()},onExit:()=>{resetCamera();updatePanel()}});
+xr=setupXR({renderer,scene,camera,controls,overview,focus,bodies:D,button:$('vr'),choose:select,getState:()=>({selected,layer,voice,music:ambience.enabled(),paused}),setLayer:i=>{if(selected>=0){layer=i;if(layer===2)resetCut();renderLayer();xr.refresh()}},reset:()=>{$('reset').click()},playVoice:()=>$('speak').click(),toggleMusic:ambience.toggle,onEnter:()=>{webcam.stop();transition=null;keys.clear();if(!startedIntro)startIntro()},onExit:()=>{resetCamera();updatePanel()}});
 select(-1);$('loading').hidden=true;renderer.setAnimationLoop(frame);
