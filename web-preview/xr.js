@@ -13,9 +13,10 @@ export function setupXR({renderer,scene,camera,controls,overview,focus,bodies,bu
  const tabCanvas=document.createElement('canvas');tabCanvas.width=512;tabCanvas.height=128;const tc=tabCanvas.getContext('2d');tc.fillStyle='rgba(23,65,91,.78)';tc.fillRect(0,0,512,128);tc.font='bold 42px sans-serif';tc.fillStyle='#bceff5';tc.textAlign='center';tc.fillText('☰  ข้อมูล / เมนู',256,80);
  const tabTex=new THREE.CanvasTexture(tabCanvas);tabTex.colorSpace=THREE.SRGBColorSpace;
  const tab=new THREE.Mesh(new THREE.PlaneGeometry(.38,.095),new THREE.MeshBasicMaterial({map:tabTex,transparent:true,depthTest:false,toneMapped:false,side:THREE.DoubleSide}));tab.renderOrder=101;scene.add(tab);tab.visible=false;
- let regions=[],active=false,signature='',needsPlacement=false,manualRotation=false,drift=new THREE.Vector3(),inputs=[],saved=null,lastButtons=new Map();
+ const cc=document.createElement("canvas");cc.width=1024;cc.height=180;const ct=cc.getContext("2d"),captionTex=new THREE.CanvasTexture(cc);captionTex.colorSpace=THREE.SRGBColorSpace;const captionPlane=new THREE.Mesh(new THREE.PlaneGeometry(1.24,.218),new THREE.MeshBasicMaterial({map:captionTex,transparent:true,depthWrite:false,depthTest:false,toneMapped:false}));captionPlane.visible=false;captionPlane.renderOrder=103;scene.add(captionPlane);let previousCaption="";
+ let regions=[],active=false,signature='',needsPlacement=false,manualRotation=false,panelTarget=1,panelAlpha=1,drift=new THREE.Vector3(),inputs=[],saved=null,lastButtons=new Map();
  function draw(){
-  const s=getState(),sig=[s.selected,s.layer,s.voice,s.music,s.paused].join('|');if(sig===signature)return;signature=sig;regions=[];
+  const s=getState(),sig=[s.selected,s.layer,s.voice,s.music,s.paused,s.caption].join('|');if(sig===signature)return;signature=sig;regions=[];
   ctx.clearRect(0,0,1024,1024);
   function rounded(x,y,w,h,r){ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,y,w,h,r);else ctx.rect(x,y,w,h)}
   const glass=ctx.createLinearGradient(0,0,1024,1024);glass.addColorStop(0,'rgba(34,82,112,.80)');glass.addColorStop(.52,'rgba(9,27,46,.85)');glass.addColorStop(1,'rgba(32,31,59,.78)');
@@ -36,14 +37,14 @@ export function setupXR({renderer,scene,camera,controls,overview,focus,bodies,bu
   box(34,752,465,52,'ภาพรวม',()=>choose(-1));box(517,752,465,52,'คืนตำแหน่ง',()=>{drift.set(0,0,0);reset()});
   box(34,814,465,52,s.voice?'หยุดบรรยาย':'ฟังความรู้',playVoice);box(517,814,465,52,s.music?'ปิดเสียงอวกาศ':'เปิดเสียงอวกาศ',toggleMusic);
   box(34,876,465,52,'ซ่อนแผงข้อมูล',()=>toggle());box(517,876,465,52,'ออกจาก VR',()=>renderer.xr.getSession()?.end());
-  text('ไกค้าง: หมุนดาว  |  แป้นซ้าย: เลื่อน  |  แป้นขวา: ขึ้นลง / หมุน',34,977,28,'#b9d8e8');texture.needsUpdate=true;
+  text('จับหัวแผงเพื่อย้าย  •  ไกค้างหมุนดาว  •  แป้นจอยเลื่อนตัว',34,977,27,'#b9d8e8');texture.needsUpdate=true;
  }
  function placeUI(){
   const head=renderer.xr.getCamera();head.updateMatrixWorld(true);const q=head.getWorldQuaternion(new THREE.Quaternion()),p=head.getWorldPosition(new THREE.Vector3());
   panel.position.copy(p).add(new THREE.Vector3(.75,-.08,-1.38).applyQuaternion(q));panel.quaternion.copy(q);
   tab.position.copy(p).add(new THREE.Vector3(-.40,-.42,-1.04).applyQuaternion(q));tab.quaternion.copy(q);
  }
- function toggle(){if(!active)return;panel.visible=!panel.visible;if(panel.visible){placeUI();signature='';draw()}}
+ function toggle(){if(!active)return;panelTarget=panelTarget?0:1;if(panelTarget){panel.visible=true;placeUI();signature='';draw()}else inputs.forEach(i=>i.panelGrab=null)}
  function layout(){
   const s=getState();world.position.copy(drift);overview.position.set(0,-.5,-4.5);overview.scale.setScalar(.085);focus.position.set(0,0,s.layer===1?-4.0:-6.1);focus.scale.setScalar(.72);
  }
@@ -51,18 +52,18 @@ export function setupXR({renderer,scene,camera,controls,overview,focus,bodies,bu
   node.updateMatrixWorld(true);const rc=new THREE.Raycaster();rc.ray.origin.setFromMatrixPosition(node.matrixWorld);rc.ray.direction.set(0,0,-1).transformDirection(node.matrixWorld);return rc;
  }
  function probe(node){
-  const rc=rayFor(node);
-  const ui=rc.intersectObjects(panel.visible?[board,tab]:[tab],false)[0];
+  const rc=rayFor(node);rc.camera=renderer.xr.getCamera();
+  const ui=rc.intersectObjects(panelTarget&&panel.visible?[board,tab]:[tab],false)[0];
   if(ui)return {rc,hit:ui,kind:'ui'};
   if(getState().selected<0){const h=rc.intersectObjects(overview.children,true).find(x=>x.object.userData.body!==undefined);if(h)return {rc,hit:h,kind:'body'}}
   else {const h=rc.intersectObjects(focus.children,true).find(x=>{let p=x.object;while(p&&p!==focus){if(!p.visible)return false;p=p.parent}return true});if(h)return {rc,hit:h,kind:'planet'}}
   return {rc,hit:null,kind:'none'};
  }
- function release(input){input.drag=false;input.previous=null;input.grab=null;input.lastVector=null}
+ function release(input){input.drag=false;input.previous=null;input.grab=null;input.lastVector=null;input.panelGrab=null}
  function begin(input){
   if(!active)return;
   const {rc,hit,kind}=probe(input.node);
-  if(kind==='ui'){if(hit.object===tab)toggle();else if(hit.uv){const x=hit.uv.x*1024,y=(1-hit.uv.y)*1024;regions.find(v=>x>=v.x&&x<=v.x+v.w&&y>=v.y&&y<=v.y+v.h)?.fn()}return}
+  if(kind==='ui'){if(hit.object===tab)toggle();else if(hit.uv){const x=hit.uv.x*1024,y=(1-hit.uv.y)*1024;if(y<151&&!inputs.some(i=>i.panelGrab)){input.panelGrab={distance:hit.distance,offset:panel.position.clone().sub(hit.point)}}else regions.find(v=>x>=v.x&&x<=v.x+v.w&&y>=v.y&&y<=v.y+v.h)?.fn()}return}
   if(kind==='body'){choose(hit.object.userData.body);return}
   if(kind==='planet'&&!inputs.some(i=>i.grab)){
    const model=focus.children[0];if(!model)return;
@@ -119,10 +120,11 @@ export function setupXR({renderer,scene,camera,controls,overview,focus,bodies,bu
  renderer.xr.addEventListener('sessionstart',()=>{
   active=true;saved={pos:camera.position.clone(),quat:camera.quaternion.clone(),target:controls.target.clone()};
   onEnter?.();controls.enabled=false;camera.clearViewOffset();camera.position.set(0,0,0);camera.quaternion.identity();camera.updateProjectionMatrix();
-  drift.set(0,0,0);layout();panel.visible=true;tab.visible=true;signature='';draw();needsPlacement=true;button.textContent='ออก VR';
+  drift.set(0,0,0);layout();panel.visible=true;panelTarget=panelAlpha=1;board.material.opacity=1;tab.visible=true;signature='';draw();needsPlacement=true;button.textContent='ออก VR';
  });
  renderer.xr.addEventListener('sessionend',()=>{
-  active=false;panel.visible=tab.visible=false;world.position.set(0,0,0);overview.position.set(0,0,0);focus.position.set(0,0,0);overview.scale.setScalar(1);focus.scale.setScalar(1);
+  active=false;panel.visible=tab.visible=captionPlane.visible=false;
+  world.position.set(0,0,0);overview.position.set(0,0,0);focus.position.set(0,0,0);overview.scale.setScalar(1);focus.scale.setScalar(1);
   inputs.forEach(i=>{release(i);i.cursor.visible=false});manualRotation=false;lastButtons.clear();controls.enabled=true;
   if(saved){camera.position.copy(saved.pos);camera.quaternion.copy(saved.quat);controls.target.copy(saved.target)}
   onExit?.();controls.update();support();
@@ -130,7 +132,7 @@ export function setupXR({renderer,scene,camera,controls,overview,focus,bodies,bu
  support();
  return {isActive:()=>active,isManualRotation:()=>active&&manualRotation,refresh:()=>{if(active){inputs.forEach(release);manualRotation=false;drift.set(0,0,0);layout();signature='';draw()}},tick:(dt)=>{
   if(!active)return;
-  if(needsPlacement){placeUI();needsPlacement=false}
+  if(needsPlacement){placeUI();needsPlacement=false}panelAlpha=THREE.MathUtils.lerp(panelAlpha,panelTarget,Math.min(1,dt*13));board.material.opacity=panelAlpha;panel.visible=panelTarget>0||panelAlpha>.015;
   const head=renderer.xr.getCamera(),q=head.getWorldQuaternion(new THREE.Quaternion()),p=head.getWorldPosition(new THREE.Vector3());
   const forward=new THREE.Vector3(0,0,-1).applyQuaternion(q);forward.y=0;if(forward.lengthSq()<.001)forward.set(0,0,-1);else forward.normalize();
   const right=new THREE.Vector3().crossVectors(forward,new THREE.Vector3(0,1,0)).normalize();
@@ -139,12 +141,12 @@ export function setupXR({renderer,scene,camera,controls,overview,focus,bodies,bu
    const source=input.source;if(!source||!input.node.visible){release(input);input.cursor.visible=false;continue}
    const pad=source.gamepad,press=!!pad?.buttons?.[5]?.pressed;const was=lastButtons.get(input);if(press&&!was)toggle();lastButtons.set(input,press);
    const stick=stickAxes(pad);
-   if(getState().selected>=0&&!input.grab){
+   if(getState().selected>=0&&!input.grab&&!input.panelGrab){
     if(source.handedness==='right'){move.y-=stick.y;const model=focus.children[0];if(model&&Math.abs(stick.x)>.001){model.rotateOnWorldAxis(new THREE.Vector3(0,1,0),-stick.x*.65*dt);manualRotation=true}}
     else{move.addScaledVector(right,stick.x);move.addScaledVector(forward,-stick.y)}
    }
-   if(input.grab)rotateGrab(input);
-   if(input.drag&&getState().selected>=0){
+   if(input.grab)rotateGrab(input);if(input.panelGrab){const rc=rayFor(input.node);const target=rc.ray.at(input.panelGrab.distance,new THREE.Vector3()).add(input.panelGrab.offset);const relative=target.sub(p).clampLength(.65,2.2);panel.position.lerp(p.clone().add(relative),Math.min(1,dt*18));panel.quaternion.copy(q)}
+   if(input.drag&&!input.panelGrab&&getState().selected>=0){
     const joint=source.hand?input.hand.joints?.['index-finger-tip']:null;
     const obj=joint?.visible?joint:input.node,point=obj.getWorldPosition(new THREE.Vector3());
     if(input.previous){const delta=point.clone().sub(input.previous).multiplyScalar(.8).clampLength(0,.35*dt);drift.add(delta).clampLength(0,1.5);world.position.copy(drift)}input.previous=point;
@@ -154,6 +156,7 @@ export function setupXR({renderer,scene,camera,controls,overview,focus,bodies,bu
   // Moving the world in the opposite direction translates the viewpoint without changing tracked pose.
   if(move.lengthSq()>0){drift.copy(boundedDrift(drift,move.clampLength(0,1).multiplyScalar(-.40),dt));world.position.copy(drift)}
   tab.position.copy(p).add(new THREE.Vector3(-.40,-.42,-1.04).applyQuaternion(q));tab.quaternion.copy(q);
+  const caption=getState().caption||"";captionPlane.visible=!!caption;if(caption){captionPlane.position.copy(p).add(new THREE.Vector3(0,-.48,-1.65).applyQuaternion(q));captionPlane.quaternion.copy(q);if(caption!==previousCaption){previousCaption=caption;ct.clearRect(0,0,1024,180);ct.fillStyle="rgba(6,19,32,.82)";ct.beginPath();ct.roundRect(8,8,1008,164,20);ct.fill();ct.font="36px Sarabun,sans-serif";ct.fillStyle="#edfaff";ct.textAlign="center";let line="",yy=50;const words=typeof Intl.Segmenter==="function"?new Intl.Segmenter("th",{granularity:"word"}).segment(caption):Array.from(caption,segment=>({segment}));for(const {segment} of words){if(ct.measureText(line+segment).width>960&&line){ct.fillText(line,512,yy);yy+=42;line=""}line+=segment}if(line)ct.fillText(line,512,yy);captionTex.needsUpdate=true}}else previousCaption="";
   draw();
 
  }};
