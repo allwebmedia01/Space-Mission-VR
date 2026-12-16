@@ -32,3 +32,38 @@ button:hover,button:focus-visible,button.active{background:linear-gradient(140de
 #livingTools{padding:10px;border:1px solid #85bbd044;border-radius:12px;margin:10px 0;background:#8ec7df0a}#livingTools summary{cursor:pointer;font-weight:700;color:#daf0fb;margin-bottom:10px}#livingTools button{width:100%;margin:6px 0}
 
 #museumTools,#exhibitTools{padding:10px;border:1px solid #85bbd044;border-radius:12px;margin:10px 0;background:#8ec7df0a}#museumTools summary,#exhibitTools summary{cursor:pointer;font-weight:700;margin-bottom:10px;color:#daf0fb}#museumDestinations button{font-size:13px;min-height:39px}#museumInfo{margin-top:10px;background:#10283b99;padding:10px;border-radius:10px}#museumInfo[hidden]{display:none}#museumInfo h3{font-size:18px;margin:0 0 8px}#museumInfo p{font-size:14px;line-height:1.5}#museumInfo button,#exhibitTools button{width:100%;margin-top:6px}
+
+/* V3.1: restrained commercial glass, progressive disclosure. */
+:root{--ui-bg:#111c29;--ui-line:#d1e1f022;--ui-text:#f1f5f8;--ui-muted:#9bacbe;--ui-accent:#d1e9ec}
+body{color:var(--ui-text)}
+header{padding:18px 26px;gap:12px;background:linear-gradient(180deg,#050a12d9,transparent)}
+.brand{gap:10px}.brand .logo{font-size:28px;color:#c5dbe3}.brand b{font-size:15px;letter-spacing:.10em}.brand small{font-size:9px;letter-spacing:.18em;color:#9fb1bf}
+.headerActions{gap:7px}.headerActions .tag{display:none}
+button{background:#d6e5f00d;color:#e5edf4;border:1px solid #d1e1f024;box-shadow:none;border-radius:9px;padding:10px 12px;font-size:14px;line-height:1.4}
+button:hover,button:focus-visible{background:#c9e2eb20;border-color:#d4ecf17a}
+button.active,button[aria-pressed=true]{background:var(--ui-accent);color:#142c37;border-color:transparent;font-weight:700}
+button:disabled{opacity:.45;cursor:default}
+#vr:not(:disabled){background:var(--ui-accent);color:#122b35;font-weight:700;border-color:transparent}
+aside{right:20px;top:78px;bottom:48px;width:368px;padding:16px 18px;background:linear-gradient(155deg,rgba(32,45,60,.94),rgba(12,21,33,.91));border:1px solid #c4d6e83b;border-radius:20px;box-shadow:0 20px 60px #0007;backdrop-filter:blur(16px);scrollbar-width:thin;scrollbar-color:#a4b9cf45 transparent}
+.glasshead{top:-16px;margin:-16px -18px 15px;padding:11px 18px 0;background:#1a2735fa;border-radius:19px 19px 0 0;box-shadow:none;backdrop-filter:none}
+.paneltop{border:0;padding:0}.paneltop .eyebrow{font-size:10px;color:#a8b8c7;letter-spacing:.13em}.paneltop button{font-size:23px;line-height:1;border:0;padding:4px 7px}
+.institution{gap:11px;padding:6px 0 12px;border:0}.institution img{width:52px;height:52px;filter:none}.institution b{font-size:15px;line-height:1.4;color:#f4f6f7}.institution small{font-size:12px;line-height:1.4;color:#b1bfcc}
+.panel-nav{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;background:#050c153d;border-radius:11px;margin:0 0 12px}.panel-nav button{font-size:13px;padding:9px 4px;border:0;background:transparent;color:#a5b7c7}.panel-nav button[aria-selected=true]{background:#d1e9ec;color:#142c37;font-weight:700}
+.panel-page[hidden],[hidden]{display:none!important}.section-label{display:block;font-size:12px;letter-spacing:.025em;color:#a4b6c6;margin:14px 0 8px;font-weight:700}
+#name{font-size:28px;line-height:1.15;margin:0 0 5px}#kind{font-size:11px;color:#9eafbf;letter-spacing:.05em}#fact{font-size:14px;line-height:1.55;color:#d2dde7;margin:10px 0 14px}
+#destinations,.levels{gap:6px}#destinations button,.levels button{font-size:14px;min-height:39px;border-radius:9px;padding:9px 10px}.dot{width:8px;height:8px;margin-right:8px}
+#metrics{gap:6px;margin-bottom:14px}.metric{background:#d1e1f008;border:0;border-radius:10px;padding:9px 11px}.metric small{font-size:11px;color:#9daebf}.metric b{font-size:15px;color:#e8eff5}
+#layers label,.panel-page label{font-size:13px;color:#b8c7d5}.panel-page label:has(input[type=checkbox]){display:flex;align-items:center;gap:9px;margin:12px 0}.panel-page input[type=checkbox]{accent-color:#bedde2;width:17px;height:17px;flex:none}
+#cutTools{border:0;background:#d1e1f008;padding:11px}.actions{gap:7px;margin-top:12px}.actions button{font-size:13px}
+.rule{height:1px;background:var(--ui-line);margin:15px 0}
+#museumTools,#exhibitTools,#livingTools,.settings-group{border:0;background:transparent;padding:0;margin:0 0 16px;border-radius:0}
+#museumTools summary,#exhibitTools summary,#livingTools summary,.settings-group summary{font-size:14px;color:#e0e9ef;cursor:pointer;padding:11px 0;border-bottom:1px solid var(--ui-line);margin:0 0 8px}
+#museumInfo{background:#c5dae709;border:1px solid var(--ui-line);padding:12px;border-radius:12px}#museumInfo h3{font-size:17px}#museumInfo p{font-size:14px}
+#orbitScale,#pickLayer{background:#182737;border:1px solid var(--ui-line);color:#edf4f8;font:inherit;border-radius:9px}#music,#hands{width:100%}
+#intro{left:30px;top:102px}#intro .eyebrow{color:#b4c3d0;letter-spacing:.14em}#intro h1{font-size:clamp(30px,3.5vw,52px);font-weight:700;letter-spacing:-.02em}#intro p{color:#adbdcc;font-size:15px}#startIntro{background:#d1e9ec;color:#142c37;box-shadow:none;border:0}
+#tip{bottom:30px;left:25px;background:#121d2bc7;border:1px solid #c4d6e81a;font-size:11px;padding:8px 12px}footer{padding:7px 25px;font-size:9px;color:#92a1b1}#voiceCaption{background:#111d2ae8;border-color:var(--ui-line);bottom:67px}
+@media(max-width:700px){header{padding:10px 12px;gap:6px}.brand .logo{font-size:20px}.brand b{font-size:11px}.brand small{font-size:7px}.headerActions{gap:4px}.headerActions button{font-size:11px;padding:7px 6px}aside{right:10px;bottom:48px;top:auto;max-height:52vh;width:calc(100vw - 20px);padding:12px 14px}.glasshead{top:-12px;margin:-12px -14px 12px;padding:8px 14px 0}.institution img{width:39px;height:39px}.institution b{font-size:13px}.institution small{font-size:10px}.panel-nav button{padding:7px 4px}#intro{top:65px;left:14px}#intro h1{font-size:30px}#intro p{font-size:12px}#tip{bottom:9px;left:10px;max-width:calc(100vw - 20px)}#voiceCaption{bottom:56px}}
+
+.glasshead{padding-bottom:10px}.glasshead .panel-nav{margin:0}.panel-page{padding-top:0}
+
+[data-section="explore"]:not([hidden]){display:flex;flex-direction:column}#layers{order:1;margin:0 0 12px}#metrics{order:2}#layers label{margin:6px 0 8px}#layers .levels{gap:5px}#layers .levels button{min-height:35px;font-size:13px}#layers #layerInfo{margin:7px 0}#destinations{order:4}.section-label{order:3;margin-top:10px}.panel-nav button{transition:none}
