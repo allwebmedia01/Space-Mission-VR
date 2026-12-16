@@ -44,3 +44,6 @@ Keeps the original solar texture and MeshBasicMaterial byte-for-byte unchanged. 
 
 ## V4.7 - Interactive Voice Guide
 Adds the 17 user-supplied MP3 files (7 guide/mode clips and 10 body-specific interior clips), retaining the original 12. Uses measured playback-only gain, context-valid queued narration, once-per-visitor hints, idle prompts, manual replay of the selected interior, and a shared PC/XR narration player. Missing optional recordings are not requested. Unit tests cover every supplied asset and body context; desktop Chrome playback was exercised with real MP3s. Actual Quest audio and offline APK packaging are not yet verified.
+
+## V4.8 - Desktop VR Preview
+VR Preview uses the actual XR floating panel, world layout, captions, navigation and comfort settings with a simulated monoscopic head camera. Mouse click selects UI or bodies; drag looks around; WASD/arrow keys translate, Q/E descend/ascend, Z/X rotate the selected body, H toggles the panel, R resets and Escape exits. Desktop HTML panels are hidden in preview. This is not stereoscopic rendering or a hardware tracking test. Real immersive WebXR remains available via Enter VR. Desktop browser tests exercised panel clicks, interiors, movement, settings and exit.

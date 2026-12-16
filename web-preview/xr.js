@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import {stickAxes,trackball,boundedDrift,MOVE_SPEEDS,movementRadius,smoothVelocity,safeTranslation,precisionFactor,comfortStrength} from './xr-navigation.js?v=46';
+import {stickAxes,trackball,boundedDrift,MOVE_SPEEDS,movementRadius,smoothVelocity,safeTranslation,precisionFactor,comfortStrength} from './xr-navigation.js?v=48';
 /** WebXR uses a stationary tracked camera. Only the world moves within a bounded radius. */
-export function setupXR({renderer,scene,camera,controls,overview,focus,bodies,button,choose,getState,setLayer,setStructure,reset,playVoice,toggleMusic,toggleEnergy,toggleNearby,toggleOrbits,toggleScale,toggleVisual,togglePause,toggleLight,toggleStorm,toggleSpatial,toggleEclipse,toggleFreeMove,changeMoveSpeed,togglePrecision,toggleComfort,toggleTour,toggleExhibit,nextVisitor,activity,onEnter,onExit}){
+export function setupXR({renderer,scene,camera,controls,overview,focus,bodies,button,previewButton,previewMove,choose,getState,setLayer,setStructure,reset,playVoice,toggleMusic,toggleEnergy,toggleNearby,toggleOrbits,toggleScale,toggleVisual,togglePause,toggleLight,toggleStorm,toggleSpatial,toggleEclipse,toggleFreeMove,changeMoveSpeed,togglePrecision,toggleComfort,toggleTour,toggleExhibit,nextVisitor,activity,onEnter,onExit}){
  renderer.xr.enabled=true;renderer.xr.setReferenceSpaceType('local');renderer.xr.setFramebufferScaleFactor(.78);
  const rig=new THREE.Group();scene.add(rig);rig.add(camera);
  const vignette=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({uniforms:{strength:{value:0}},vertexShader:"varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}",fragmentShader:"uniform float strength;varying vec2 vUv;void main(){float r=length((vUv-.5)*2.);gl_FragColor=vec4(0.,0.,0.,strength*smoothstep(.42,1.14,r));}",transparent:true,depthTest:false,depthWrite:false,toneMapped:false}));vignette.frustumCulled=false;vignette.visible=false;vignette.renderOrder=90;vignette.raycast=()=>{};scene.add(vignette);
@@ -15,6 +15,8 @@ export function setupXR({renderer,scene,camera,controls,overview,focus,bodies,bu
  const tabTex=new THREE.CanvasTexture(tabCanvas);tabTex.colorSpace=THREE.SRGBColorSpace;
  const tab=new THREE.Mesh(new THREE.PlaneGeometry(.38,.095),new THREE.MeshBasicMaterial({map:tabTex,transparent:true,depthTest:false,toneMapped:false,side:THREE.DoubleSide}));tab.renderOrder=101;scene.add(tab);tab.visible=false;
  const cc=document.createElement("canvas");cc.width=1024;cc.height=180;const ct=cc.getContext("2d"),captionTex=new THREE.CanvasTexture(cc);captionTex.colorSpace=THREE.SRGBColorSpace;const captionPlane=new THREE.Mesh(new THREE.PlaneGeometry(1.24,.218),new THREE.MeshBasicMaterial({map:captionTex,transparent:true,depthWrite:false,depthTest:false,toneMapped:false}));captionPlane.visible=false;captionPlane.renderOrder=103;scene.add(captionPlane);let previousCaption="";
+ let preview=false,previewDrag=null,previewHover=-1;const previewEuler=new THREE.Euler(0,0,0,'YXZ'),previewRay=new THREE.Raycaster();
+ const headCamera=()=>preview?camera:renderer.xr.getCamera();
  let regions=[],active=false,signature='',needsPlacement=false,manualRotation=false,panelTarget=1,panelAlpha=1,drift=new THREE.Vector3(),inputs=[],saved=null,lastButtons=new Map();
  let page='explore';const motionVelocity=new THREE.Vector3(),motionGoal=new THREE.Vector3(),planetCenter=new THREE.Vector3();
  function draw(){
@@ -51,11 +53,11 @@ export function setupXR({renderer,scene,camera,controls,overview,focus,bodies,bu
   }
   ctx.fillStyle='rgba(210,226,239,.15)';ctx.fillRect(38,825,948,2);
   box(38,846,308,60,'ภาพรวม',()=>{page='explore';choose(-1)});box(358,846,308,60,s.voice?'หยุดบรรยาย':'ฟังความรู้',playVoice,s.voice);box(678,846,308,60,'คืนตำแหน่ง',()=>{drift.set(0,0,0);reset()});
-  box(38,921,308,60,s.music?'เสียง: เปิด':'เสียง: ปิด',toggleMusic,s.music);box(358,921,308,60,'ซ่อนแผง',toggle);box(678,921,308,60,'ออก VR',()=>renderer.xr.getSession()?.end());
+  box(38,921,308,60,s.music?'เสียง: เปิด':'เสียง: ปิด',toggleMusic,s.music);box(358,921,308,60,'ซ่อนแผง',toggle);box(678,921,308,60,preview?'ออก Preview':'ออก VR',()=>preview?exitPreview():renderer.xr.getSession()?.end());
   texture.needsUpdate=true;
  }
  function placeUI(){
-  const head=renderer.xr.getCamera();head.updateMatrixWorld(true);const q=head.getWorldQuaternion(new THREE.Quaternion()),p=head.getWorldPosition(new THREE.Vector3());
+  const head=headCamera();head.updateMatrixWorld(true);const q=head.getWorldQuaternion(new THREE.Quaternion()),p=head.getWorldPosition(new THREE.Vector3());
   panel.position.copy(p).add(new THREE.Vector3(.64,-.08,-1.32).applyQuaternion(q));panel.quaternion.copy(q);
   tab.position.copy(p).add(new THREE.Vector3(-.40,-.42,-1.04).applyQuaternion(q));tab.quaternion.copy(q);
  }
@@ -68,8 +70,9 @@ export function setupXR({renderer,scene,camera,controls,overview,focus,bodies,bu
  function rayFor(node){
   node.updateMatrixWorld(true);const rc=reusableRay;rc.ray.origin.setFromMatrixPosition(node.matrixWorld);rc.ray.direction.set(0,0,-1).transformDirection(node.matrixWorld);return rc;
  }
- function probe(node){
-  const rc=rayFor(node);rc.camera=renderer.xr.getCamera();
+ function probe(node){return probeRay(rayFor(node))}
+ function probeRay(rc){
+  rc.camera=headCamera();
   const ui=rc.intersectObjects(panelTarget&&panel.visible?[board,tab]:[tab],false)[0];
   if(ui)return {rc,hit:ui,kind:'ui'};
   const isVisible=(o,root)=>{for(let p=o;p;p=p.parent){if(!p.visible||p.userData.nonInteractive)return false;if(p===root)return true}return false};
@@ -132,28 +135,40 @@ export function setupXR({renderer,scene,camera,controls,overview,focus,bodies,bu
   try{const ok=await navigator.xr.isSessionSupported('immersive-vr');button.disabled=!ok;button.textContent=ok?'Enter VR':'VR ไม่รองรับ';return ok}catch{button.disabled=true;button.textContent='VR ไม่รองรับ';return false}
  }
  button.addEventListener('click',async()=>{
-  if(active){await renderer.xr.getSession()?.end();return}
+  if(preview)exitPreview();else if(active){await renderer.xr.getSession()?.end();return}
   if(!navigator.xr)return;
   try{const session=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','hand-tracking','bounded-floor']});await renderer.xr.setSession(session)}
   catch(e){button.textContent='ลองเข้า VR ใหม่';button.title=e.message}
  });
+ function enterView(){
+  active=true; saved={pos:camera.position.clone(),quat:camera.quaternion.clone(),target:controls.target.clone(),fov:camera.fov};onEnter?.();controls.enabled=false;camera.clearViewOffset();camera.position.set(0,0,0);camera.quaternion.identity();if(preview)camera.fov=80;camera.updateProjectionMatrix();
+  drift.set(0,0,0);motionVelocity.set(0,0,0);layout();panel.visible=true;panelTarget=panelAlpha=1;board.material.opacity=1;tab.visible=true;signature='';draw();needsPlacement=true;
+ }
  renderer.xr.addEventListener('sessionstart',()=>{
-  active=true;renderer.xr.setFoveation?.(.7);const session=renderer.xr.getSession();if(session?.supportedFrameRates&&Array.from(session.supportedFrameRates).includes(72))session.updateTargetFrameRate?.(72).catch(()=>{});saved={pos:camera.position.clone(),quat:camera.quaternion.clone(),target:controls.target.clone()};
-  onEnter?.();controls.enabled=false;camera.clearViewOffset();camera.position.set(0,0,0);camera.quaternion.identity();camera.updateProjectionMatrix();
-  drift.set(0,0,0);motionVelocity.set(0,0,0);layout();panel.visible=true;panelTarget=panelAlpha=1;board.material.opacity=1;tab.visible=true;signature='';draw();needsPlacement=true;button.textContent='ออก VR';
+  active=true;renderer.xr.setFoveation?.(.7);const session=renderer.xr.getSession();if(session?.supportedFrameRates&&Array.from(session.supportedFrameRates).includes(72))session.updateTargetFrameRate?.(72).catch(()=>{});enterView();button.textContent='ออก VR';
  });
- renderer.xr.addEventListener('sessionend',()=>{
+ function leaveView(){
   active=false;vignette.visible=false;vignette.material.uniforms.strength.value=0;panel.visible=tab.visible=captionPlane.visible=false;
   motionVelocity.set(0,0,0);world.position.set(0,0,0);overview.position.set(0,0,0);focus.position.set(0,0,0);overview.scale.setScalar(1);focus.scale.setScalar(1);
   inputs.forEach(i=>{release(i);i.cursor.visible=false});manualRotation=false;lastButtons.clear();controls.enabled=true;
-  if(saved){camera.position.copy(saved.pos);camera.quaternion.copy(saved.quat);controls.target.copy(saved.target)}
-  onExit?.();controls.update();support();
- });
+  if(saved){camera.fov=saved.fov;camera.updateProjectionMatrix();camera.position.copy(saved.pos);camera.quaternion.copy(saved.quat);controls.target.copy(saved.target)}
+  onExit?.();controls.update();
+ }
+ renderer.xr.addEventListener('sessionend',()=>{leaveView();support()});
+ function exitPreview(){if(!preview)return;preview=false;previewDrag=null;previewHover=-1;renderer.domElement.style.cursor='';document.body.classList.remove('vr-preview');previewButton.textContent='VR Preview';previewButton.setAttribute('aria-pressed','false');leaveView()}
+ function startPreview(){if(active)return;preview=true;document.body.classList.add('vr-preview');previewButton.textContent='ออก Preview';previewButton.setAttribute('aria-pressed','true');previewEuler.set(0,0,0);enterView();placeUI();needsPlacement=false}
+ previewButton.addEventListener('click',()=>preview?exitPreview():startPreview());
+ const dom=renderer.domElement;function mouseProbe(e){const r=dom.getBoundingClientRect();camera.updateMatrixWorld(true);scene.updateMatrixWorld(true);previewRay.setFromCamera(new THREE.Vector2((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2),camera);return probeRay(previewRay)}
+ dom.addEventListener('pointerdown',e=>{if(!preview||e.button!==0)return;const hit=mouseProbe(e);previewDrag={x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,ui:hit.kind==='ui',moved:false};dom.setPointerCapture(e.pointerId);activity?.()});
+ dom.addEventListener('pointermove',e=>{if(!preview)return;if(previewDrag){const d=previewDrag;if(Math.hypot(e.clientX-d.startX,e.clientY-d.startY)>5)d.moved=true;if(d.moved&&!d.ui){previewEuler.y-=(e.clientX-d.x)*.0035;previewEuler.x=THREE.MathUtils.clamp(previewEuler.x-(e.clientY-d.y)*.0035,-1.52,1.52);camera.quaternion.setFromEuler(previewEuler);activity?.()}d.x=e.clientX;d.y=e.clientY}else{const hit=mouseProbe(e);previewHover=hit.kind==='body'?hit.hit.object.userData.body:-1;dom.style.cursor=hit.kind==='ui'||hit.kind==='body'?'pointer':'grab'}});
+ dom.addEventListener('pointerup',e=>{if(!preview||!previewDrag)return;const d=previewDrag;previewDrag=null;if(d.moved)return;const {hit,kind}=mouseProbe(e);if(kind==='ui'){if(hit.object===tab)toggle();else if(hit.uv){const x=hit.uv.x*1024,y=(1-hit.uv.y)*1024;regions.find(v=>x>=v.x&&x<=v.x+v.w&&y>=v.y&&y<=v.y+v.h)?.fn()}}else if(kind==='body')choose(hit.object.userData.body)});
+ for(const event of ['pointercancel','lostpointercapture'])dom.addEventListener(event,()=>previewDrag=null);
+ dom.addEventListener('pointerleave',()=>previewHover=-1);
  support();
- return {resetPanel:()=>{if(active){page="explore";panelTarget=panelAlpha=1;panel.visible=true;placeUI();signature="";draw()}},hoveredBodies:()=>inputs.filter(i=>i.source&&i.node.visible).map(i=>i.hoverBody??-1),isActive:()=>active,isManualRotation:()=>active&&manualRotation,refresh:()=>{if(active){inputs.forEach(release);manualRotation=false;drift.set(0,0,0);motionVelocity.set(0,0,0);layout();signature='';draw()}},tick:(dt)=>{
+ return {isPreview:()=>preview,exitPreview,togglePanel:toggle,viewCamera:headCamera,resetPanel:()=>{if(active){page="explore";panelTarget=panelAlpha=1;panel.visible=true;placeUI();signature="";draw()}},hoveredBodies:()=>preview?[previewHover]:inputs.filter(i=>i.source&&i.node.visible).map(i=>i.hoverBody??-1),isActive:()=>active,isManualRotation:()=>active&&manualRotation,refresh:()=>{if(active){inputs.forEach(release);manualRotation=false;drift.set(0,0,0);motionVelocity.set(0,0,0);layout();signature='';draw()}},tick:(dt)=>{
   if(!active)return;
   if(needsPlacement){placeUI();needsPlacement=false}panelAlpha=THREE.MathUtils.lerp(panelAlpha,panelTarget,Math.min(1,dt*13));board.material.opacity=panelAlpha;panel.visible=panelTarget>0||panelAlpha>.015;
-  const head=renderer.xr.getCamera(),q=head.getWorldQuaternion(new THREE.Quaternion()),p=head.getWorldPosition(new THREE.Vector3());
+  const head=headCamera(),q=head.getWorldQuaternion(new THREE.Quaternion()),p=head.getWorldPosition(new THREE.Vector3());
   const forward=new THREE.Vector3(0,0,-1).applyQuaternion(q);forward.y=0;if(forward.lengthSq()<.001)forward.set(0,0,-1);else forward.normalize();
   const right=new THREE.Vector3().crossVectors(forward,new THREE.Vector3(0,1,0)).normalize();
   const move=new THREE.Vector3(),state=getState(),limit=movementRadius(state.freeMove,true,state.selected<0),moveSpeed=MOVE_SPEEDS[state.moveSpeedIndex]*precisionFactor(state.precisionMove,state.layer);
@@ -174,6 +189,7 @@ export function setupXR({renderer,scene,camera,controls,overview,focus,bodies,bu
    }
    cursor(input);
   }
+  if(preview){const m=previewMove();move.addScaledVector(right,m.x).addScaledVector(forward,m.z);move.y+=m.y;if(move.lengthSq()>.001)activity?.();const model=focus.children[0];if(model&&m.turn){model.rotateOnWorldAxis(new THREE.Vector3(0,1,0),m.turn*.65*dt);manualRotation=true}}
   // Moving the world in the opposite direction translates the viewpoint without changing tracked pose.
   motionGoal.copy(move).clampLength(0,1).multiplyScalar(-moveSpeed);smoothVelocity(motionVelocity,motionGoal,dt);if(motionVelocity.lengthSq()<.00001)motionVelocity.set(0,0,0);if(motionVelocity.lengthSq()>0)moveWorld(motionVelocity.clone().multiplyScalar(dt));const vu=vignette.material.uniforms.strength;vu.value=THREE.MathUtils.lerp(vu.value,comfortStrength(motionVelocity.length(),state.comfortVignette),1-Math.exp(-dt*9));vignette.visible=vu.value>.005;
   tab.position.copy(p).add(new THREE.Vector3(-.40,-.42,-1.04).applyQuaternion(q));tab.quaternion.copy(q);
