@@ -59,3 +59,6 @@ Selecting the Moon in whole-body/atmosphere view uses a stationary Earth-centere
 
 ## V5.2 - Guided journeys and arrival framing
 Each body has a dedicated presentation distance, elevation and lighting phase. PC uses an eased 1.75-second camera flight for ordinary destinations; Moon/Earth pair and overview transitions use a fade. VR and VR Preview use a short staged 1.65-second approach and fade across reference-frame changes rather than a high-speed astronomical flight. Reduced-motion preference uses a fade only. VO starts after arrival; tour waits for travel, controls are protected during XR transit, and exit/reset cancel pending travel. All original 29 MP3 files and V5.1 lunar model remain unchanged. These are educational presentation distances, not physical distances. Headset comfort and native WebXR behavior still require physical Quest testing.
+
+## V6.2 — Commercial spatial interface
+Cinematic overview, diameter-ranked compressed planet dock, integrated collapsible VR panel and institutional logo, larger contextual controls. Offline APK bundles this exact web version and opens Quest Browser; immersive WebXR still requires Enter VR. Native Godot remains a different experience. Headset validation is outstanding.

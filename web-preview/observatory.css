@@ -102,3 +102,45 @@ body.vr-preview #panel,body.vr-preview #intro,body.vr-preview footer,body.vr-pre
 #toggle{display:grid;place-items:center;width:42px;height:42px;padding:0;border-radius:50%;background:#102b3a;border:1px solid #91e8e9;box-shadow:0 0 14px #60d9df66}#toggle span,#toggle span::before,#toggle span::after{display:block;width:17px;height:2px;border-radius:2px;background:#d8ffff;position:relative}#toggle span::before,#toggle span::after{content:"";position:absolute;left:0}#toggle span::before{top:-5px}#toggle span::after{top:5px}.paneltop{cursor:grab;touch-action:none}.paneltop:active{cursor:grabbing}
 
 #travelVeil{position:fixed;inset:0;z-index:150;background:#05090e;opacity:0;pointer-events:auto}#travelVeil[hidden]{display:none}
+
+/* V6.0 — cinematic overview, desktop navigation and accessible focus controls */
+:root{--ui-accent:#d9e7f6;--ui-line:#b9cde52b;--ui-text:#f4f7fc;--ui-muted:#a5b5c8}
+header{padding:20px 30px;background:linear-gradient(180deg,#050911c9,transparent);z-index:5}
+.brand{gap:12px}.brand .logo{color:#e1ebf7;font-size:24px}.brand b{letter-spacing:.14em;font-size:14px}.brand small{color:#a8b6c8;letter-spacing:.24em}
+.headerActions button,#toggle{background:#101a28d9;border:1px solid #b9cde52b;color:#e4edf8;box-shadow:none;border-radius:100px;min-height:42px}#toggle span,#toggle span:before,#toggle span:after{background:#e1ebf7}
+#vr:not(:disabled),#intro .primary-cta{background:#e2edf9;color:#142334;border-color:transparent;font-weight:700}
+#intro{left:clamp(20px,4vw,64px);top:auto;bottom:124px;max-width:min(430px,calc(100vw - 40px));z-index:4}
+#intro .eyebrow{color:#a9bdd6;font-size:10px;letter-spacing:.22em}#intro h1{font-size:clamp(27px,3.5vw,48px);line-height:1.12;font-weight:700;margin:8px 0;letter-spacing:-.03em;text-shadow:0 2px 24px #000a}#intro p{font-size:14px;color:#b6c3d3;line-height:1.5;max-width:300px;text-shadow:0 1px 12px #000}
+#intro #startIntro{display:none}.hero-actions{display:flex;gap:9px;margin-top:16px;pointer-events:auto}.hero-actions button{padding:12px 17px;border-radius:100px;background:#121d2bd9;border:1px solid #bacde54d;color:#e8f0fb;box-shadow:none;white-space:nowrap}.primary-cta span{margin-left:10px}
+body.exploring #intro{display:none}
+#planetDock{position:absolute;z-index:5;bottom:27px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:4px;max-width:calc(100vw - 28px);overflow-x:auto;padding:6px;background:#101925e8;border:1px solid #a6bad32b;border-radius:20px;box-shadow:0 14px 48px #0006;scrollbar-width:thin}
+#planetDock button{flex:0 0 auto;width:clamp(59px,6.3vw,87px);height:68px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border:1px solid transparent;border-radius:13px;background:transparent;padding:4px;font-size:11px;color:#c9d5e4;line-height:1.2;box-shadow:none}
+#planetDock button:hover,#planetDock button:focus-visible,#planetDock button.active{background:#d2e5ff17;border-color:#c2d7f74d;color:#fff}
+.planet-thumb{display:block;width:27px;height:27px;border-radius:50%;background-color:var(--planet-color);background-size:170% 100%;background-position:center;box-shadow:inset -7px -3px 10px #0009,0 0 0 1px #e6edff22}
+#planetDock button[data-body="0"] .planet-thumb{box-shadow:0 0 11px #fbc37655}
+#panel{top:82px;bottom:111px;width:310px;background:#111a28f2;border:1px solid #a9bfd52b;border-radius:18px;box-shadow:0 16px 55px #0006;backdrop-filter:none}
+#panel .glasshead{background:#172231;border-radius:17px 17px 0 0}#panel .paneltop .eyebrow{color:#b5c6d9}#panel .institution img{width:36px;height:36px}#panel .institution b{font-size:12px}#panel .institution small{font-size:10px}
+#panel .institution{padding:7px 0;gap:8px}#panel #fact{font-size:13px;line-height:1.55}#panel .metric{background:#ffffff06;border-color:#d7e5f31a}#panel .metric b{color:#e8effa}#panel .metric small{color:#a9bdd2}
+body.planet-focus #panel [data-section="explore"]>#destinations,body.planet-focus #panel [data-section="explore"]>.section-label{display:none}
+body.overview-home #panel [data-page="explore"]{display:none}body.overview-home #panel .panel-nav{grid-template-columns:1fr}
+#panel #primaryActions{background:#111a28}footer{padding:6px 16px;color:#8294aa;font-size:9px}
+#toast{bottom:116px}body.vr-preview #planetDock{display:none!important}
+@media(max-width:700px){header{padding:12px}.brand b{font-size:10px}.brand small{font-size:8px}.brand .logo{display:none}.headerActions{gap:4px}.headerActions button,#toggle{min-height:34px;padding:6px 9px}#toggle{width:34px;height:34px}#intro{bottom:105px;left:16px}#intro h1{font-size:27px}#intro p{font-size:12px;max-width:245px}.hero-actions{margin-top:10px}.hero-actions button{font-size:12px;padding:8px 12px}#planetDock{bottom:12px;left:12px;right:12px;max-width:none;transform:none;border-radius:15px}#planetDock button{width:62px;height:56px}.planet-thumb{width:22px;height:22px}#panel{top:auto;bottom:87px;right:12px;width:calc(100vw - 24px);max-height:46vh}}
+
+/* V6.1 — proportion-aware planetary dock. Diameter order preserved; nonlinear visual scaling. */
+#planetDock{gap:5px;padding:7px 9px;border-radius:22px}
+#planetDock button{height:88px;gap:3px;width:clamp(66px,6.8vw,98px);font-size:12px}
+.planet-slot{height:53px;width:100%;display:grid;place-items:center;position:relative;flex:none}
+.planet-thumb{width:var(--planet-size,27px);height:var(--planet-size,27px);position:relative;z-index:1;flex:none}
+.planet-rings{position:absolute;z-index:2;width:calc(var(--ring-width,54px));height:13px;border:3px solid #b9a68b;border-top-color:#b9a68b77;border-bottom-color:#dbc8a4aa;border-radius:50%;transform:rotate(-22deg);pointer-events:none;box-shadow:0 0 0 1px #ad9d7e40}
+#planetDock button[data-body="7"] .planet-thumb{--planet-color:#c5ad83}
+#planetDock button[data-body="0"] .planet-thumb{box-shadow:0 0 12px #fbc37655}
+#panel{bottom:132px}#intro{bottom:146px}#toast{bottom:136px}
+@media(max-width:700px){#planetDock button{width:66px;height:74px;font-size:11px}.planet-slot{height:45px}.planet-thumb{width:calc(var(--planet-size,27px)*.82);height:calc(var(--planet-size,27px)*.82)}.planet-rings{width:44px;height:11px;border-width:2px}#panel{bottom:109px}#intro{bottom:125px}}
+
+/* Institutional identity — preserve the original logo and full Thai attribution */
+.brand-logo{width:54px;height:54px;object-fit:contain;flex:none}
+.brand-copy b{display:block;font-size:17px;line-height:1.35;letter-spacing:0}
+.brand-copy small{font-size:11px;letter-spacing:0;line-height:1.4;color:#b7c5d7}
+.brand-project{display:block;font-size:9px;letter-spacing:.18em;color:#93a8c0;margin-top:4px}
+@media(max-width:700px){.brand{gap:7px;min-width:0}.brand-logo{width:35px;height:35px}.brand-copy b{font-size:11px;line-height:1.25}.brand-copy small{font-size:8px}.brand-project{font-size:7px;letter-spacing:.08em}.headerActions{flex-shrink:0}}

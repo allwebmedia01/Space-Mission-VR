@@ -17,5 +17,5 @@
  status('กำลังโหลดโปรแกรมระบบสุริยะ…');
  timer=setTimeout(function(){fail('โหลดโปรแกรมหรือเริ่มกราฟิกไม่สำเร็จภายใน 30 วินาที')},30000);
  // Import from a classic bootstrap so errors in the module graph are visible.
- import('./observatory.js?v=52').catch(fail);
+ import('./observatory.js?v=62').catch(fail);
 })();
